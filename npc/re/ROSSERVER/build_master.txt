@@ -1,0 +1,1175 @@
+//versao 18 04 2025
+//script remendado
+//inicialmente copia qualquer de internet
+//depois, otimizacao por uniatrix e illegit
+//depois, por moskaum, unificacao de reset girl com build manager
+//seguido de uma fucao de disponibilizar build de status e skills padrao 
+//considere que as funcoes de salvar e puxar valores (build manager) requerem uma certa tabela na db
+//assim como e explicado abaixo
+
+//versao 18 04 2025 -- ainda e necessario preencher as build default de outras classes
+
+/* CREATE TABLE IF NOT EXISTS `ero_buildmanager` (
+	`id` int(11) unsigned NOT NULL auto_increment,
+	`aid` int(11) NOT NULL default '0',
+	`cid` int(11) NOT NULL default '0',
+	`build_name` varchar(255) NOT NULL default '',
+	`eaj_class` smallint(6) unsigned NOT NULL default '0',
+	`base_level` smallint(6) unsigned NOT NULL default '1',
+	`job_level` smallint(6) unsigned NOT NULL default '1',
+	`str` smallint(4) unsigned NOT NULL default '0',
+	`agi` smallint(4) unsigned NOT NULL default '0',
+	`vit` smallint(4) unsigned NOT NULL default '0',
+	`int` smallint(4) unsigned NOT NULL default '0',
+	`dex` smallint(4) unsigned NOT NULL default '0',
+	`luk` smallint(4) unsigned NOT NULL default '0',
+	`pow` smallint(4) unsigned NOT NULL default '0',
+	`sta` smallint(4) unsigned NOT NULL default '0',
+	`wis` smallint(4) unsigned NOT NULL default '0',
+	`spl` smallint(4) unsigned NOT NULL default '0',
+	`con` smallint(4) unsigned NOT NULL default '0',
+	`crt` smallint(4) unsigned NOT NULL default '0',
+	`status_point` int(11) unsigned NOT NULL default '0',
+	`skill_point` int(11) unsigned NOT NULL default '0',
+	`trait_point` int(11) unsigned NOT NULL default '0',
+	`created` datetime DEFAULT NULL,
+	PRIMARY KEY  (`id`),
+	INDEX (`aid`),
+	INDEX (`cid`)
+  ) ENGINE=MyISAM; */
+  
+izlude,127,145,3	script	Build Master	685,{
+	cutin "sakray.bmp",2;
+	mes "[ Sakray ]";
+	next;
+	if(Class == 0) {
+		mes "Primeiro você  vira gente, depois você aplica uma build.";
+		cutin "", 255;
+		close;
+	}
+	mes "Ei, newbha! Bora testar aquela build super retardada? Foda-se se os outros 6 membros do seu time ficarem com vontade de se jogar do penhasco.";
+	// mes "Reset ou Build Manager";
+	next;
+	menu "Close", Missclicked, "Reset", Reset, "Build Manager", BuildManager;
+	
+	Missclicked:
+	cutin "", 255;
+	close;
+
+	Reset:
+	set .@ResetStat,0;	// Zeny for stat reset
+	set .@ResetSkill,0;	// Zeny for skill reset
+	set .@ResetBoth,0;	// Zeny for resetting both together
+
+	mes "[ Sakray ]";
+	mes "Qual será sua peripécia de qi negativo?";
+	// mes "Reset Stats: "+ .@ResetStat +"z";
+	// mes "Reset Skills: "+ .@ResetSkill +"z";
+	// mes "Reset Both: "+ .@ResetBoth +"z";
+	mes "Não perca a oportunidade de decepcionar os outros.";
+	next;
+	switch(select("Close:^FF3355Reset Skills:Reset Stats:Reset Both^000000")) {
+	case 1:
+		cutin "", 255;
+		//edit
+		    if (Class == 4055) {
+            skill 157,1,SKILL_PERM;
+            } 
+			close; 
+		//
+	case 2:
+		mes "[ Sakray ]";
+		if (Zeny < .@ResetSkill) {
+			mes "Você não tem zeny.";
+			cutin "", 255;
+			close;
+		}
+		Zeny -= .@ResetSkill;
+		sc_end SC_ALL;
+		resetskill;
+
+			if (Class == 4060) {//rk
+				skill 144,1,SKILL_PERM;
+				skill 145,1,SKILL_PERM;
+				skill 146,1,SKILL_PERM;
+				skill 1001,1,SKILL_PERM;
+			}
+
+			
+			if (Class == 4061) {// WL
+				skill 157,1,SKILL_PERM;
+				skill 1006,1,SKILL_PERM;
+			}
+
+			if (Class == 4062) {// ranger
+				skill 148,1,SKILL_PERM;
+			}
+
+			if (Class == 4063) {// AB
+				skill 156,1,SKILL_PERM;
+			}
+
+			if (Class == 4064) {// meca
+				skill 155,1,SKILL_PERM;
+				skill 153,1,SKILL_PERM;
+			}
+//				skill "NV_TRICKDEAD",0,SKILL_PERM;
+			if (Class == 4065) {// GX
+				skill 142,1,SKILL_PERM;
+				skill 149,1,SKILL_PERM;
+				skill 150,1,SKILL_PERM;
+				skill 151,1,SKILL_PERM;
+				skill 152,1,SKILL_PERM;
+				// skill AS_SONICACCEL,1,SKILL_PERM;
+				// skill 1004,1,SKILL_PERM;
+				// skill 1003,1,SKILL_PERM;
+				// skill 1004,1,SKILL_PERM;
+				// skill 1003,1,SKILL_PERM;
+				// callfunc "F_GetPlatinumSkills"
+			}
+
+			if (Class == 4073) {// RG
+				skill 1002,1,SKILL_PERM;
+				skill 145,1,SKILL_PERM;
+				skill 144,1,SKILL_PERM;
+				skill 146,1,SKILL_PERM;
+			}
+
+			if (Class == 4074) {// SORC
+				skill 157,1,SKILL_PERM;
+			}
+
+			if (Class == 4075) {// minstrel trova
+				skill 148,1,SKILL_PERM;
+				skill 1010,1,SKILL_PERM;
+			}
+
+			if (Class == 4076) {// musa
+				skill 148,1,SKILL_PERM;
+				skill 1011,1,SKILL_PERM;//piscadela
+			}
+
+			if (Class == 4077) {// sura shura
+				skill 156,1,SKILL_PERM;
+			}
+
+			if (Class == 4078) {// genetic
+				skill 155,1,SKILL_PERM;
+				skill 153,1,SKILL_PERM;
+			}
+
+			if (Class == 4079) {// shadow chaser sc
+				skill 149,1,SKILL_PERM;
+				skill 150,1,SKILL_PERM;
+				skill 151,1,SKILL_PERM;
+				skill 152,1,SKILL_PERM;
+				skill 1005,1,SKILL_PERM;
+			}
+
+
+		mes "champson";
+		cutin "", 255;
+			close;
+	case 3:
+		mes "[ Sakray ]";
+		if (Zeny < .@ResetStat) {
+			mes "Você não tem zeny.";
+			cutin "", 255;
+			close;
+		}
+		Zeny -= .@ResetStat;
+		resetstatus;
+		mes "xampson";
+		cutin "", 255;
+			close;
+	case 4:
+		mes "[ Sakray ]";
+		if (Zeny < .@ResetBoth) {
+			mes "Você não tem zeny.";
+			cutin "", 255;
+			close;
+		}
+		Zeny -= .@ResetBoth;
+		sc_end SC_ALL;
+		resetskill;
+		if (Class == 4017) { // 4017 ï¿½ o ID do Scholar
+			set SkillPoint, 0;
+			set SkillPoint, 108;
+		}
+		resetstatus;
+		mes "jampson";
+		cutin "", 255;
+			close;
+	}
+
+	BuildManager:
+	mes "[ Sakray ]";
+	mes "Bem-vindo, senhor Newbha! Como vamos atrapalhar seu time hoje?";
+	next;
+	menu "Close", Cancel, "Salvar uma build", SaveBuild, "Aplicar uma build", ApplyBuild, "Aplicar build decente", ApplyStarterBuild, "Mostrar builds salvas", ShowBuilds, "Deletar uma build", DeleteBuild;
+
+	SaveBuild:
+		mes "[ Sakray ]";
+		mes "Dê nome a sua build:";
+		input @build_name$;
+
+		// Check for existing build with the same name for this character
+		if (query_sql("SELECT `id` FROM `ero_buildmanager` WHERE `cid` = "+getcharid(0)+" AND `build_name` = '"+escape_sql(@build_name$)+"'", .@id) > 0) {
+			mes "Uma build com esse nome já existe.";
+			cutin "", 255;
+			close;
+		}
+
+		.@cid = getcharid(0);
+		.@aid = getcharid(3);
+		.@class = eaclass();
+		.@base_level = BaseLevel;
+		.@job_level = JobLevel;
+		.@str = readparam(bStr);
+		.@agi = readparam(bAgi);
+		.@vit = readparam(bVit);
+		.@int = readparam(bInt);
+		.@dex = readparam(bDex);
+		.@luk = readparam(bLuk);
+		.@status_points = StatusPoint;
+		.@skill_points = SkillPoint;
+
+		// Insert the new build into the database
+		query_sql("INSERT INTO `ero_buildmanager` (`aid`, `cid`, `build_name`, `eaj_class`, `base_level`, `job_level`, `str`, `agi`, `vit`, `int`, `dex`, `luk`, `status_point`, `skill_point`, `created`) VALUES ("+
+			.@aid+", "+.@cid+", '"+escape_sql(@build_name$)+"', "+.@class+", "+.@base_level+", "+.@job_level+", "+.@str+", "+.@agi+", "+.@vit+", "+.@int+", "+.@dex+", "+.@luk+", "+.@status_points+", "+.@skill_points+", NOW())");
+
+		next;
+
+		mes "[ Sakray ]";
+		mes "Sua build foi salva.";
+		next;
+		mes "[ Sakray ]";
+		mes "Kkkkkj, horripilante.";
+		cutin "", 255;
+			close;
+
+	ApplyStarterBuild:
+		mes "[ Sakray ]";
+switch(Class) {
+
+			case 4062: // Ranger
+				switch(select("Fechar:Apenas Stats:Apenas Skills:Ambas")) {
+					case 1:
+						cutin "", 255;
+						close;
+					case 2:
+						resetstatus;
+						set StatusPoint, 0;
+						statusup2 bStr, 42;
+						statusup2 bAgi, 99;
+						statusup2 bVit, 80;
+						statusup2 bInt, 46;
+						statusup2 bDex, 129;
+						statusup2 bLuk, 70;
+						mes "Stats aplicados.";
+						cutin "", 255;
+						close;
+					case 3:
+						resetskill;
+						set SkillPoint, 0;
+						skill 1,9,0;
+						skill 43,10,0;
+						skill 44,10,0;
+						skill 45,10,0;
+						skill 46,9,0;
+						skill 47,10,0;
+						skill 51,1,1;
+						skill 115,1,0;
+						skill 116,1,0;
+						skill 117,5,0;
+						skill 118,5,0;
+						skill 119,1,0;
+						skill 120,1,0;
+						skill 121,1,0;
+						skill 122,1,0;
+						skill 123,1,0;
+						skill 124,1,0;
+						skill 126,1,0;
+						skill 127,1,0;
+						skill 128,5,0;
+						skill 129,5,0;
+						skill 130,4,0;
+						skill 131,5,0;
+						skill 142,1,0;
+						skill 147,1,0;
+						skill 148,1,0;
+						skill 380,10,0;
+						skill 381,5,0;
+						skill 382,5,0;
+						skill 383,10,0;
+						skill 1009,1,0;
+						skill 2233,10,0;
+						skill 2234,5,0;
+						skill 2235,1,0;
+						skill 2236,10,0;
+						skill 2238,2,0;
+						skill 2240,1,0;
+						skill 2241,3,0;
+						skill 2243,1,0;
+						skill 2244,5,0;
+						skill 2245,1,0;
+						skill 2247,5,0;
+						skill 2248,10,0;
+						skill 5002,5,0;
+						mes "Skills aplicadas.";
+						cutin "", 255;
+						close;
+					case 4:
+						resetstatus;
+						set StatusPoint, 0;
+						statusup2 bStr, 42;
+						statusup2 bAgi, 99;
+						statusup2 bVit, 80;
+						statusup2 bInt, 46;
+						statusup2 bDex, 129;
+						statusup2 bLuk, 70;
+						resetskill;
+						set SkillPoint, 0;
+						skill 1,9,0;
+						skill 43,10,0;
+						skill 44,10,0;
+						skill 45,10,0;
+						skill 46,9,0;
+						skill 47,10,0;
+						skill 51,1,1;
+						skill 115,1,0;
+						skill 116,1,0;
+						skill 117,5,0;
+						skill 118,5,0;
+						skill 119,1,0;
+						skill 120,1,0;
+						skill 121,1,0;
+						skill 122,1,0;
+						skill 123,1,0;
+						skill 124,1,0;
+						skill 126,1,0;
+						skill 127,1,0;
+						skill 128,5,0;
+						skill 129,5,0;
+						skill 130,4,0;
+						skill 131,5,0;
+						skill 142,1,0;
+						skill 147,1,0;
+						skill 148,1,0;
+						skill 380,10,0;
+						skill 381,5,0;
+						skill 382,5,0;
+						skill 383,10,0;
+						skill 1009,1,0;
+						skill 2233,10,0;
+						skill 2234,5,0;
+						skill 2235,1,0;
+						skill 2236,10,0;
+						skill 2238,2,0;
+						skill 2240,1,0;
+						skill 2241,3,0;
+						skill 2243,1,0;
+						skill 2244,5,0;
+						skill 2245,1,0;
+						skill 2247,5,0;
+						skill 2248,10,0;
+						skill 5002,5,0;
+						mes "Stats e Skills aplicados.";
+						cutin "", 255;
+						close;
+				}
+				break;
+
+			case 4063: // Arch Bishop
+				switch(select("Fechar:Apenas Stats:Apenas Skills:Ambas")) {
+					case 1:
+						cutin "", 255;
+						close;
+					case 2:
+						resetstatus;
+						set StatusPoint, 0;
+						statusup2 bStr, 50;
+						statusup2 bAgi, 40;
+						statusup2 bVit, 119;
+						statusup2 bInt, 99;
+						statusup2 bDex, 119;
+						statusup2 bLuk, 16;
+						mes "Stats aplicados.";
+						cutin "", 255;
+						close;
+					case 3:
+						resetskill;
+						set SkillPoint, 0;
+						skill 1,9,0;
+						skill 24,1,0;
+						skill 26,2,0;
+						skill 27,4,0;
+						skill 25,1,0;
+						skill 28,3,0;
+						skill 35,1,0;
+						skill 31,1,0;
+						skill 29,10,0;
+						skill 30,10,0;
+						skill 22,5,0;
+						skill 34,10,0;
+						skill 33,2,0;
+						skill 73,10,0;
+						skill 74,5,0;
+						skill 75,5,0;
+						skill 72,1,0;
+						skill 9,5,0;
+						skill 76,5,0;
+						skill 78,1,0;
+						skill 66,5,0;
+						skill 70,3,0;
+						skill 67,3,0;
+						skill 68,5,0;
+						skill 12,10,0;
+						skill 361,5,0;
+						skill 363,5,0;
+						skill 2043,3,0;
+						skill 2050,1,0;
+						skill 2051,1,0;
+						skill 2041,3,0;
+						skill 2039,1,0;
+						skill 2044,1,0;
+						skill 2045,8,0;
+						skill 2046,5,0;
+						skill 2054,5,0;
+						skill 2053,5,0;
+						skill 2047,4,0;
+						skill 2048,4,0;
+						skill 2052,5,0;
+						skill 2042,3,0;
+						skill 2515,5,0;
+						skill 5072,5,0;
+						mes "Skills aplicadas.";
+						cutin "", 255;
+						close;
+					case 4:
+						resetstatus;
+						set StatusPoint, 0;
+						statusup2 bStr, 50;
+						statusup2 bAgi, 40;
+						statusup2 bVit, 119;
+						statusup2 bInt, 99;
+						statusup2 bDex, 119;
+						statusup2 bLuk, 16;
+						resetskill;
+						set SkillPoint, 0;
+						skill 1,9,0;
+						skill 24,1,0;
+						skill 26,2,0;
+						skill 27,4,0;
+						skill 25,1,0;
+						skill 28,3,0;
+						skill 35,1,0;
+						skill 31,1,0;
+						skill 29,10,0;
+						skill 30,10,0;
+						skill 22,5,0;
+						skill 34,10,0;
+						skill 33,2,0;
+						skill 73,10,0;
+						skill 74,5,0;
+						skill 75,5,0;
+						skill 72,1,0;
+						skill 9,5,0;
+						skill 76,5,0;
+						skill 78,1,0;
+						skill 66,5,0;
+						skill 70,3,0;
+						skill 67,3,0;
+						skill 68,5,0;
+						skill 12,10,0;
+						skill 361,5,0;
+						skill 363,5,0;
+						skill 2043,3,0;
+						skill 2050,1,0;
+						skill 2051,1,0;
+						skill 2041,3,0;
+						skill 2039,1,0;
+						skill 2044,1,0;
+						skill 2045,8,0;
+						skill 2046,5,0;
+						skill 2054,5,0;
+						skill 2053,5,0;
+						skill 2047,4,0;
+						skill 2048,4,0;
+						skill 2052,5,0;
+						skill 2042,3,0;
+						skill 2515,5,0;
+						skill 5072,5,0;
+						mes "Stats e Skills aplicados.";
+						cutin "", 255;
+						close;
+				}
+				break;
+
+			case 4064: // Mechanic
+				switch(select("Fechar:Apenas Stats:Apenas Skills:Ambas")) {
+					case 1:
+						cutin "", 255;
+						close;
+					case 2:
+						resetstatus;
+						set StatusPoint, 0;
+						statusup2 bStr, 30;
+						statusup2 bAgi, 90;
+						statusup2 bVit, 109;
+						statusup2 bInt, 99;
+						statusup2 bDex, 119;
+						statusup2 bLuk, 4;
+						mes "Stats aplicados.";
+						cutin "", 255;
+						close;
+					case 3:
+						resetskill;
+						set SkillPoint, 0;
+						skill 1,9,0;
+						skill 36,10,0;
+						skill 37,10,0;
+						skill 38,10,0;
+						skill 39,10,0;
+						skill 40,1,0;
+						skill 41,1,0;
+						skill 42,7,0;
+						skill 51,1,1;
+						skill 94,5,0;
+						skill 95,5,0;
+						skill 105,1,0;
+						skill 107,10,0;
+						skill 108,1,0;
+						skill 109,5,0;
+						skill 110,2,0;
+						skill 111,5,0;
+						skill 112,5,0;
+						skill 113,5,0;
+						skill 114,5,0;
+						skill 142,1,0;
+						skill 153,1,0;
+						skill 154,1,0;
+						skill 155,1,0;
+						skill 384,10,0;
+						skill 387,1,0;
+						skill 477,4,0;
+						skill 486,5,0;
+						skill 1012,1,0;
+						skill 1013,1,0;
+						skill 2255,5,0;
+						skill 2256,2,0;
+						skill 2257,3,0;
+						skill 2258,3,0;
+						skill 2260,3,0;
+						skill 2262,3,0;
+						skill 2263,1,0;
+						skill 2264,1,0;
+						skill 2265,1,0;
+						skill 2266,2,0;
+						skill 2267,3,0;
+						skill 2268,2,0;
+						skill 2269,1,0;
+						skill 2270,1,0;
+						skill 2271,3,0;
+						skill 2272,3,0;
+						skill 2273,3,0;
+						skill 2274,3,0;
+						skill 2276,3,0;
+						skill 2278,3,0;
+						skill 2279,10,0;
+						skill 2544,1,0;
+						mes "Skills aplicadas.";
+						cutin "", 255;
+						close;
+					case 4:
+						resetstatus;
+						set StatusPoint, 0;
+						statusup2 bStr, 30;
+						statusup2 bAgi, 90;
+						statusup2 bVit, 109;
+						statusup2 bInt, 99;
+						statusup2 bDex, 119;
+						statusup2 bLuk, 4;
+						resetskill;
+						set SkillPoint, 0;
+						skill 1,9,0;
+						skill 36,10,0;
+						skill 37,10,0;
+						skill 38,10,0;
+						skill 39,10,0;
+						skill 40,1,0;
+						skill 41,1,0;
+						skill 42,7,0;
+						skill 51,1,1;
+						skill 94,5,0;
+						skill 95,5,0;
+						skill 105,1,0;
+						skill 107,10,0;
+						skill 108,1,0;
+						skill 109,5,0;
+						skill 110,2,0;
+						skill 111,5,0;
+						skill 112,5,0;
+						skill 113,5,0;
+						skill 114,5,0;
+						skill 142,1,0;
+						skill 153,1,0;
+						skill 154,1,0;
+						skill 155,1,0;
+						skill 384,10,0;
+						skill 387,1,0;
+						skill 477,4,0;
+						skill 486,5,0;
+						skill 1012,1,0;
+						skill 1013,1,0;
+						skill 2255,5,0;
+						skill 2256,2,0;
+						skill 2257,3,0;
+						skill 2258,3,0;
+						skill 2260,3,0;
+						skill 2262,3,0;
+						skill 2263,1,0;
+						skill 2264,1,0;
+						skill 2265,1,0;
+						skill 2266,2,0;
+						skill 2267,3,0;
+						skill 2268,2,0;
+						skill 2269,1,0;
+						skill 2270,1,0;
+						skill 2271,3,0;
+						skill 2272,3,0;
+						skill 2273,3,0;
+						skill 2274,3,0;
+						skill 2276,3,0;
+						skill 2278,3,0;
+						skill 2279,10,0;
+						skill 2544,1,0;
+						mes "Stats e Skills aplicados.";
+						cutin "", 255;
+						close;
+				}
+				break;
+
+			case 4073: // Royal Guard
+				switch(select("Fechar:Apenas Stats:Apenas Skills:Ambas")) {
+					case 1:
+						cutin "", 255;
+						close;
+					case 2:
+						resetstatus;
+						set StatusPoint, 1;
+						statusup2 bStr, 16;
+						statusup2 bVit, 129;
+						statusup2 bInt, 99;
+						statusup2 bDex, 119;
+						mes "Stats aplicados.";
+						cutin "", 255;
+						close;
+					case 3:
+						resetskill;
+						set SkillPoint, 0;
+						skill 1,9,0;
+						skill 2,8,0;
+						skill 4,10,0;
+						skill 5,10,0;
+						skill 6,10,0;
+						skill 7,1,0;
+						skill 8,10,0;
+						skill 22,3,0;
+						skill 23,5,0;
+						skill 28,1,0;
+						skill 35,1,0;
+						skill 45,1,1;
+						skill 51,1,1;
+						skill 55,1,0;
+						skill 63,1,0;
+						skill 64,5,0;
+						skill 142,1,0;
+						skill 144,1,0;
+						skill 145,1,0;
+						skill 146,1,0;
+						skill 248,10,0;
+						skill 249,10,0;
+						skill 250,3,0;
+						skill 251,3,0;
+						skill 252,5,0;
+						skill 253,6,0;
+						skill 254,5,0;
+						skill 255,5,0;
+						skill 257,5,0;
+						skill 369,1,0;
+						skill 1002,1,0;
+						skill 2308,5,0;
+						skill 2309,3,0;
+						skill 2310,3,0;
+						skill 2311,3,0;
+						skill 2312,5,0;
+						skill 2313,5,0;
+						skill 2314,1,0;
+						skill 2315,3,0;
+						skill 2318,5,0;
+						skill 2319,5,0;
+						skill 2321,4,0;
+						skill 2322,5,0;
+						skill 2323,5,0;
+						skill 2324,1,0;
+						skill 2325,5,0;
+						mes "Skills aplicadas.";
+						cutin "", 255;
+						close;
+					case 4:
+						resetstatus;
+						set StatusPoint, 1;
+						statusup2 bStr, 16;
+						statusup2 bVit, 129;
+						statusup2 bInt, 99;
+						statusup2 bDex, 119;
+						resetskill;
+						set SkillPoint, 0;
+						skill 1,9,0;
+						skill 2,8,0;
+						skill 4,10,0;
+						skill 5,10,0;
+						skill 6,10,0;
+						skill 7,1,0;
+						skill 8,10,0;
+						skill 22,3,0;
+						skill 23,5,0;
+						skill 28,1,0;
+						skill 35,1,0;
+						skill 45,1,1;
+						skill 51,1,1;
+						skill 55,1,0;
+						skill 63,1,0;
+						skill 64,5,0;
+						skill 142,1,0;
+						skill 144,1,0;
+						skill 145,1,0;
+						skill 146,1,0;
+						skill 248,10,0;
+						skill 249,10,0;
+						skill 250,3,0;
+						skill 251,3,0;
+						skill 252,5,0;
+						skill 253,6,0;
+						skill 254,5,0;
+						skill 255,5,0;
+						skill 257,5,0;
+						skill 369,1,0;
+						skill 1002,1,0;
+						skill 2308,5,0;
+						skill 2309,3,0;
+						skill 2310,3,0;
+						skill 2311,3,0;
+						skill 2312,5,0;
+						skill 2313,5,0;
+						skill 2314,1,0;
+						skill 2315,3,0;
+						skill 2318,5,0;
+						skill 2319,5,0;
+						skill 2321,4,0;
+						skill 2322,5,0;
+						skill 2323,5,0;
+						skill 2324,1,0;
+						skill 2325,5,0;
+						mes "Stats e Skills aplicados.";
+						cutin "", 255;
+						close;
+				}
+				break;
+
+			case 4074: // Sorcerer
+				switch(select("Fechar:Apenas Stats:Apenas Skills:Ambas")) {
+					case 1:
+						cutin "", 255;
+						close;
+					case 2:
+						resetstatus;
+						set StatusPoint, 0;
+						statusup2 bStr, 30;
+						statusup2 bAgi, 40;
+						statusup2 bVit, 99;
+						statusup2 bInt, 114;
+						statusup2 bDex, 128;
+						statusup2 bLuk, 10;
+						mes "Stats aplicados.";
+						cutin "", 255;
+						close;
+					case 3:
+						resetskill;
+						set SkillPoint, 0;
+						skill 1,9,0;
+						skill 16,7,0;
+						skill 9,1,0;
+						skill 14,5,0;
+						skill 15,10,0;
+						skill 20,4,0;
+						skill 21,1,0;
+						skill 11,7,0;
+						skill 13,5,0;
+						skill 12,7,0;
+						skill 19,1,0;
+						skill 10,1,0;
+						skill 274,9,0;
+						skill 284,4,0;
+						skill 283,1,0;
+						skill 90,5,0;
+						skill 91,5,0;
+						skill 275,5,0;
+						skill 278,2,0;
+						skill 276,3,0;
+						skill 277,3,0;
+						skill 289,5,0;
+						skill 281,2,0;
+						skill 286,3,0;
+						skill 282,2,0;
+						skill 287,4,0;
+						skill 280,2,0;
+						skill 285,3,0;
+						skill 288,5,0;
+						skill 405,1,0;
+						skill 374,1,0;
+						skill 373,3,0;
+						skill 375,4,0;
+						skill 404,1,0;
+						skill 2453,5,0;
+						skill 2449,5,0;
+						skill 2451,5,0;
+						skill 2447,5,0;
+						skill 2462,1,0;
+						skill 2456,3,0;
+						skill 2463,3,0;
+						skill 2464,1,0;
+						skill 5008,1,0;
+						skill 2454,3,0;
+						skill 2458,1,0;
+						skill 2459,1,0;
+						skill 2450,5,0;
+						skill 2452,2,0;
+						skill 2446,5,0;
+						skill 2455,5,0;
+						skill 2460,3,0;
+						skill 2468,1,0;
+						mes "Skills aplicadas.";
+						cutin "", 255;
+						close;
+					case 4:
+						resetstatus;
+						set StatusPoint, 0;
+						statusup2 bStr, 30;
+						statusup2 bAgi, 40;
+						statusup2 bVit, 99;
+						statusup2 bInt, 114;
+						statusup2 bDex, 128;
+						statusup2 bLuk, 10;
+						resetskill;
+						set SkillPoint, 0;
+						skill 1,9,0;
+						skill 16,7,0;
+						skill 9,1,0;
+						skill 14,5,0;
+						skill 15,10,0;
+						skill 20,4,0;
+						skill 21,1,0;
+						skill 11,7,0;
+						skill 13,5,0;
+						skill 12,7,0;
+						skill 19,1,0;
+						skill 10,1,0;
+						skill 274,9,0;
+						skill 284,4,0;
+						skill 283,1,0;
+						skill 90,5,0;
+						skill 91,5,0;
+						skill 275,5,0;
+						skill 278,2,0;
+						skill 276,3,0;
+						skill 277,3,0;
+						skill 289,5,0;
+						skill 281,2,0;
+						skill 286,3,0;
+						skill 282,2,0;
+						skill 287,4,0;
+						skill 280,2,0;
+						skill 285,3,0;
+						skill 288,5,0;
+						skill 405,1,0;
+						skill 374,1,0;
+						skill 373,3,0;
+						skill 375,4,0;
+						skill 404,1,0;
+						skill 2453,5,0;
+						skill 2449,5,0;
+						skill 2451,5,0;
+						skill 2447,5,0;
+						skill 2462,1,0;
+						skill 2456,3,0;
+						skill 2463,3,0;
+						skill 2464,1,0;
+						skill 5008,1,0;
+						skill 2454,3,0;
+						skill 2458,1,0;
+						skill 2459,1,0;
+						skill 2450,5,0;
+						skill 2452,2,0;
+						skill 2446,5,0;
+						skill 2455,5,0;
+						skill 2460,3,0;
+						skill 2468,1,0;
+						mes "Stats e Skills aplicados.";
+						cutin "", 255;
+						close;
+				}
+				break;
+
+			case 4077: // Sura
+				switch(select("Fechar:Apenas Stats:Apenas Skills:Ambas")) {
+					case 1:
+						cutin "", 255;
+						close;
+					case 2:
+						resetstatus;
+						set StatusPoint, 0;
+						statusup2 bStr, 99;
+						statusup2 bAgi, 72;
+						statusup2 bVit, 119;
+						statusup2 bInt, 99;
+						statusup2 bDex, 81;
+						mes "Stats aplicados.";
+						cutin "", 255;
+						close;
+					case 3:
+						resetskill;
+						set SkillPoint, 0;
+						skill 1,9,0;
+						skill 22,10,0;
+						skill 23,10,0;
+						skill 24,1,0;
+						skill 25,1,0;
+						skill 26,2,0;
+						skill 27,4,0;
+						skill 28,3,0;
+						skill 29,5,0;
+						skill 30,10,0;
+						skill 33,10,0;
+						skill 34,10,0;
+						skill 142,1,0;
+						skill 156,1,0;
+						skill 259,5,0;
+						skill 260,2,0;
+						skill 261,5,0;
+						skill 262,1,0;
+						skill 263,5,0;
+						skill 264,1,0;
+						skill 265,5,0;
+						skill 266,3,0;
+						skill 267,3,0;
+						skill 268,3,0;
+						skill 269,2,0;
+						skill 270,5,0;
+						skill 271,5,0;
+						skill 272,3,0;
+						skill 273,3,0;
+						skill 401,1,0;
+						skill 1015,1,0;
+						skill 1016,1,0;
+						skill 2326,3,0;
+						skill 2328,5,0;
+						skill 2329,4,0;
+						skill 2330,10,0;
+						skill 2333,5,0;
+						skill 2334,5,0;
+						skill 2335,5,0;
+						skill 2337,1,0;
+						skill 2338,10,0;
+						skill 2341,1,0;
+						skill 2344,1,0;
+						skill 2345,1,0;
+						skill 2346,3,0;
+						skill 2348,5,0;
+						mes "Skills aplicadas.";
+						cutin "", 255;
+						close;
+					case 4:
+						resetstatus;
+						set StatusPoint, 0;
+						statusup2 bStr, 99;
+						statusup2 bAgi, 72;
+						statusup2 bVit, 119;
+						statusup2 bInt, 99;
+						statusup2 bDex, 81;
+						resetskill;
+						set SkillPoint, 0;
+						skill 1,9,0;
+						skill 22,10,0;
+						skill 23,10,0;
+						skill 24,1,0;
+						skill 25,1,0;
+						skill 26,2,0;
+						skill 27,4,0;
+						skill 28,3,0;
+						skill 29,5,0;
+						skill 30,10,0;
+						skill 33,10,0;
+						skill 34,10,0;
+						skill 142,1,0;
+						skill 156,1,0;
+						skill 259,5,0;
+						skill 260,2,0;
+						skill 261,5,0;
+						skill 262,1,0;
+						skill 263,5,0;
+						skill 264,1,0;
+						skill 265,5,0;
+						skill 266,3,0;
+						skill 267,3,0;
+						skill 268,3,0;
+						skill 269,2,0;
+						skill 270,5,0;
+						skill 271,5,0;
+						skill 272,3,0;
+						skill 273,3,0;
+						skill 401,1,0;
+						skill 1015,1,0;
+						skill 1016,1,0;
+						skill 2326,3,0;
+						skill 2328,5,0;
+						skill 2329,4,0;
+						skill 2330,10,0;
+						skill 2333,5,0;
+						skill 2334,5,0;
+						skill 2335,5,0;
+						skill 2337,1,0;
+						skill 2338,10,0;
+						skill 2341,1,0;
+						skill 2344,1,0;
+						skill 2345,1,0;
+						skill 2346,3,0;
+						skill 2348,5,0;
+						mes "Stats e Skills aplicados.";
+						cutin "", 255;
+						close;
+				}
+				break;
+
+			default:
+				mes "Ainda não existem builds decentes para sua classe.";
+				next;
+				cutin "", 255;
+				close;
+		}
+		
+	ApplyBuild:
+		mes "[ Sakray ]";
+		.@cid = getcharid(0);
+		// Retrieve builds for this character
+		.@size = query_sql("SELECT `id`, `build_name`, `str`, `agi`, `vit`, `int`, `dex`, `luk`, `status_point` FROM `ero_buildmanager` WHERE `cid` = "+.@cid, .@id, .@build_name$, .@str, .@agi, .@vit, .@int, .@dex, .@luk, .@status_points);
+
+		if (.@size == 0) {
+			mes "Você não tem builds salvas.";
+			cutin "", 255;
+			close;
+		}
+
+		mes "Selecione qual build aplicar:";
+		next;
+
+		.@menu$ = "";
+		for (.@i = 0; .@i < .@size; .@i++) {
+			if (.@i > 0) .@menu$ = .@menu$ + ":";
+			.@menu$ = .@menu$ + .@build_name$[.@i];
+		}
+		.@selection = select(.@menu$) - 1;
+		callsub ApplyBuildSelection, .@id[.@selection], .@str[.@selection], .@agi[.@selection], .@vit[.@selection], .@int[.@selection], .@dex[.@selection], .@luk[.@selection], .@status_points[.@selection];
+		cutin "", 255;
+		close;
+
+	ShowBuilds:
+		mes "[ Sakray ]";
+		.@cid = getcharid(0);
+		// Retrieve builds for this character
+		.@size = query_sql("SELECT `build_name` FROM `ero_buildmanager` WHERE `cid` = "+.@cid, .@build_name$);
+
+		if (.@size == 0) {
+			mes "Você não tem builds salvas.";
+			cutin "", 255;
+			close;
+		}
+		for (.@i = 0; .@i < .@size; .@i++) {
+			mes "Build " + (.@i + 1) + ": " + .@build_name$[.@i];
+		}
+		cutin "", 255;
+		close;
+
+	DeleteBuild:
+		mes "[ Sakray ]";
+		.@cid = getcharid(0);
+		// Retrieve builds for this character
+		.@size = query_sql("SELECT `id`, `build_name` FROM `ero_buildmanager` WHERE `cid` = "+.@cid, .@id, .@build_name$);
+
+		if (.@size == 0) {
+			mes "Você não tem builds salvas.";
+			next;
+			cutin "", 255;
+			close;
+		}
+
+		mes "Selecione uma build para deletar";
+		next;
+
+		.@menu$ = "";
+		for (.@i = 0; .@i < .@size; .@i++) {
+			if (.@i > 0) .@menu$ = .@menu$ + ":";
+			.@menu$ = .@menu$ + .@build_name$[.@i];
+		}
+		.@selection = select(.@menu$) - 1;
+		query_sql("DELETE FROM `ero_buildmanager` WHERE `id` = "+.@id[.@selection]);
+
+		mes "[ Sakray ]";
+		mes "Build deletada.";
+		next;
+		mes "[ Sakray ]";
+		mes "Glória a Deus.";
+		cutin "", 255;
+			close;
+
+	ApplyBuildSelection:
+		.@id = getarg(0);
+		.@str = getarg(1);
+		.@agi = getarg(2);
+		.@vit = getarg(3);
+		.@int = getarg(4);
+		.@dex = getarg(5);
+		.@luk = getarg(6);
+		.@status_points = getarg(7);
+
+		resetstatus;
+		statusup2 bStr, .@str - readparam(bStr);
+		statusup2 bAgi, .@agi - readparam(bAgi);
+		statusup2 bVit, .@vit - readparam(bVit);
+		statusup2 bInt, .@int - readparam(bInt);
+		statusup2 bDex, .@dex - readparam(bDex);
+		statusup2 bLuk, .@luk - readparam(bLuk);
+		set StatusPoint, .@status_points;
+
+		mes "[ Sakray ]";
+		mes "A build foi aplicada.";
+		next;
+		mes "[ Sakray ]";
+		mes "É uma pena que você não consiga acumular derrotas tão rápido quanto você gostaria.";
+		next;
+		cutin "", 255;
+			close;
+
+	Cancel:
+		mes "[ Sakray ]";
+		mes "Eu sabia que você faria uma escolha ruim.";
+		cutin "", 255;
+			close;
+}
+
+
+quiz_02,241,351,3	duplicate(Build Master)	Build Master Blue#quiz_02_2	685
+quiz_02,258,351,6	duplicate(Build Master)	Build Master Red#quiz_02_2	685
+quiz_02,139,353,3	duplicate(Build Master)	Build Master Blue#iz	685
+quiz_02,156,353,6	duplicate(Build Master)	Build Master Red#iz	685

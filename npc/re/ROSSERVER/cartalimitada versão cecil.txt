@@ -1,0 +1,186 @@
+izlude,60,167,4	script	Gestão de cartas	651,{
+	//  if (checkweight(1201,1) == 0) {
+	//  	mes "^3355FFgordo^000000";
+	//  	close;
+	//  }
+
+	//inicio do npc
+	switch(select("Comprar cartas de MVP:Remover cartas:Devolver cartas de MvP:Resetar zenys")) {
+	//case de comprar cartas de mvp
+	case 1:
+		mes "Os tokens intransferí­veis que vêm na criação do seu personagem podem ser trocados por cartas MvPs. Escolha cautelosamente, pois você não receberá novos tokens no seu personagem.";
+		switch(select("Bijou, 10 Totens:Cutie, 1 Toten:Immortal Cursed Knight, 1 Toten:Immortal Wind Ghost, 1 Toten:Beelzebub, 5 Totens:TGK, 10 Totens:Eremes, 10 Totens:Maya Purple, 10 Totens:Kiel, 5 Totens")) {
+		case 1:
+			delitem 7831,10;
+			getitem 4636,1;
+			break;
+		case 2:
+			delitem 7831,1;
+			getitem 27152,1;
+			break;
+		case 3:
+			delitem 7831,1;
+			getitem 31024,1;
+			break;
+		case 4:
+			delitem 7831,1;
+			getitem 31025,1;
+			break;
+		case 5:
+			delitem 7831,5;
+			getitem 4145,1;
+			break;
+		case 6:
+			delitem 7831,10;
+			getitem 4302,1;
+			break;
+		case 7:
+			delitem 7831,10;
+			getitem 4359,1;
+			break;
+		case 8:
+			delitem 7831,10;
+			getitem 4198,1;
+			break;
+		case 9:
+			delitem 7831,5;
+			getitem 4403,1;
+			break;
+	}
+	next;
+	mes "Faça o favor de jogar direito. Busque o teto da performance.";
+	close;
+	end;
+
+	//case de remover cartas - REFATORADO COM MAPEAMENTO CORRETO
+case 2:  
+    mes "[Removedor de Cartas]";  
+    mes "Qual equipamento deseja remover cartas?";  
+  
+    // arrray de slots de equipamento para verificar (usando constantes EQI)  
+    setarray .@equip_slots[0], EQI_HEAD_TOP, EQI_HEAD_MID, EQI_ARMOR, EQI_HAND_L, EQI_HAND_R, EQI_GARMENT, EQI_SHOES, EQI_ACC_L, EQI_ACC_R;  
+    setarray .@slot_names$[0], "Head Top", "Head Mid", "Armor", "Left Hand", "Right Hand", "Garment", "Shoes", "Accessory L", "Accessory R";  
+      
+    set .@menu$, "";  
+  
+    // constrói menu com cores apenas no nome do item  
+    for(set .@i, 0; .@i < getarraysize(.@equip_slots); set .@i, .@i + 1) {  
+        if(getequipisequiped(.@equip_slots[.@i])) {  
+            if(getequipcardcnt(.@equip_slots[.@i]) > 0) {  
+                // item com cartas  apenas o nome em vermelho  
+                set .@menu$, .@menu$ + .@slot_names$[.@i] + " [^FF0000" + getequipname(.@equip_slots[.@i]) + "^000000]:";  
+            } else {  
+                // item sem cartas - nome em cinza  
+                set .@menu$, .@menu$ + .@slot_names$[.@i] + " [^999999" + getequipname(.@equip_slots[.@i]) + "^000000]:";  
+            }  
+        } else {  
+            // slot vazio - cinza  
+            set .@menu$, .@menu$ + "^999999" + .@slot_names$[.@i] + " (vazio)^000000:";  
+        }  
+    }  
+  
+    next;  
+    set .@selected, select(.@menu$) - 1; // Ajusta para índice base 0  
+      
+    if(.@selected < 0 || .@selected >= getarraysize(.@equip_slots)) {  
+        mes "Seleção inválida.";  
+        close;  
+    }  
+  
+    set .@part, .@equip_slots[.@selected];  
+  
+    if(!getequipisequiped(.@part)) {  
+        mes "Este slot não possui equipamento equipado.";  
+        close;  
+    }  
+  
+    if(getequipcardcnt(.@part) == 0) {  
+        mes "Este equipamento não possui cartas.";  
+        close;  
+    }  
+  
+    set .@cardcount, getequipcardcnt(.@part);  
+  
+    if(!checkweight(1202, (.@cardcount + 1))) {  
+        mes "Seu inventário está muito cheio!";  
+        close;  
+    }  
+  
+    next;  
+    successremovecards .@part;  
+    next;  
+    mes "Sucesso! Cartas removidas.";  
+    close;  
+    end;
+
+
+		//inicio do case devolver cartas mvp
+		case 3:
+			
+			switch(select("Fechar:Devolver cartas de MvP")) {
+				
+				case 1:
+					close;
+
+				case 2:
+					mes "Qual carta MvP você quer devolver?";
+					switch(select("Bijou, 10 Totens:Cutie, 1 Toten:Immortal Cursed Knight, 1 Toten:Immortal Wind Ghost, 1 Toten:Beelzebub, 5 Totens:TGK, 10 Totens:Eremes, 10 Totens:Maya Purple, 10 Totens:Kiel, 5 Totens")) {
+					case 1:
+						delitem 4636,1;
+						getitem 7831,10;
+						break;
+					case 2:
+						delitem 27152,1;
+						getitem 7831,1;
+						break;
+					case 3:
+						delitem 31024,1;
+						getitem 7831,1;
+						break;
+					case 4:
+						delitem 31025,1;
+						getitem 7831,1;
+						break;
+					case 5:
+						delitem 4145,1;
+						getitem 7831,5;
+						break;
+					case 6:
+						delitem 4302,1;
+						getitem 7831,10;
+						break;
+					case 7:
+						delitem 4359,1;
+						getitem 7831,10;
+						break;
+					case 8:
+						delitem 4198,1;
+						getitem 7831,10;
+						break;
+					case 9:
+						delitem 4403,1;
+						getitem 7831,5;
+						break;
+				}
+				break;
+			}
+		next;
+		mes "Faça o favor de jogar direito. Busque o teto da performance.";
+		close;
+		end;
+
+		case 4:
+			set Zeny, 20000000;
+			break;
+		
+			next;
+		}
+		next;
+		mes "Faça o favor de jogar direito. Busque o teto da performance.";
+		close;
+		end;
+
+	next;
+	mes "Faça o favor de jogar direito. Busque o teto da performance.";
+	close;
+}

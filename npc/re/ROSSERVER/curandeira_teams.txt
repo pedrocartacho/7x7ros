@@ -1,0 +1,218 @@
+quiz_02,143,353,4	script	Healer Blue	450,{
+    if (@healer_delay > gettimetick(2)) {
+        end;
+    }
+    set @healer_delay, gettimetick(2) + 3;
+
+
+atcommand "@resetcooltime";
+atcommand "@repairall";
+atcommand "@identifyall";
+percentheal 100,100;
+
+callfunc "F_DoRestock";
+
+	// Set cart, falcon or riding
+    if (getskilllv("MC_PUSHCART")) {
+    .@cart_type = rand(1,12); // sorteia um número entre 1 e 12
+    atcommand "@cart " + .@cart_type;
+}
+    
+    // if (getskilllv("HT_FALCON")) {
+    //     atcommand "@option 0 0 16";
+    // }
+    
+    // if (getskilllv("KN_RIDING")) {
+    //     if (Class == 4060) {
+    //                     if (checkdragon()) {
+    //         } else {
+    //             atcommand "@mount";
+    //         }
+    //     }
+    //     else if (Class == 4073) {
+    //         atcommand "@option 0 0 32";
+    //     }
+    // }
+        
+    if (Class == 4060) {
+        if (getskilllv("RK_DRAGONTRAINING")) {
+            if (checkdragon()) {
+            } else {
+                atcommand "@mount";
+            }
+        }
+    }
+    if (Class == 4073) {
+            atcommand "@option 0 0 32";
+    }
+    
+    if (getskilllv("NC_MADOLICENCE")) {
+        if (Class == 4064) { // Mecanico
+            if (ismounting()) {
+                //end;
+            } else if (checkmadogear()) {
+                //end;
+            } else {
+                setmadogear; // So monta, nao alterna
+            }
+        }
+    }
+    //moskaum identificar
+    
+	// Set the NPC to automatically refine all equipped items to the safe level
+	.@safe_levels = 4; // Safe level for Armor and other equipment
+	.@weapon_safe_levels[1] = 7; // Safe level for Level 1 Weapons
+	.@weapon_safe_levels[2] = 6; // Safe level for Level 2 Weapons
+	.@weapon_safe_levels[3] = 5; // Safe level for Level 3 Weapons
+	.@weapon_safe_levels[4] = 4; // Safe level for Level 4 Weapons
+
+	// Array of equipment positions excluding accessories, mid, and low headgear
+	setarray .@positions[0], EQI_HEAD_TOP, EQI_ARMOR, EQI_HAND_L, EQI_HAND_R, EQI_GARMENT, EQI_SHOES;
+
+	// Loop through each equipped item
+	for (.@i = 0; .@i < getarraysize(.@positions); .@i++) {
+		.@part = .@positions[.@i];
+		if (getequipisequiped(.@part) && getequipisenableref(.@part)) {
+			// Get the current refine level
+			.@current_refine = getequiprefinerycnt(.@part);
+			
+			// Determine the safe refine level
+			if (getequipweaponlv(.@part) > 0) {
+				.@safe_level = .@weapon_safe_levels[getequipweaponlv(.@part)];
+			} else {
+				.@safe_level = .@safe_levels;
+			}
+
+			// Refine the item to the safe level
+			while (.@current_refine < .@safe_level) {
+				successrefitem .@part;
+				.@current_refine++;
+			}
+		}
+	}
+
+     if (Class == Job_Clown) {
+        skill 1010,1,0;
+    }
+//itens limitados
+	// EDP para Guillotine Cross (comum e transcendental)
+	if (Class == 4059 || Class == 4065) {
+		set .@have, countitem(678);
+		set .@give, 3 - .@have;
+		// if (.@give > 0 && checkweight(678,.@give)) {
+		// 	getitem 678, .@give;
+		// }
+        if (.@give > 0) {
+			getitem 678, .@give;
+		}
+	}
+	
+    //flauta lobo range 4056 4062
+    if (Class == 4056 || Class == 4062) {
+		set .@have, countitem(6124);
+		set .@give, 1 - .@have;
+		// if (.@give > 0 && checkweight(6124,.@give)) {
+		// 	getitem 6124, .@give;
+		// }
+        if (.@give > 0) {
+			getitem 6124, .@give;
+		}
+	}
+    //shadow chaser pincel
+	if (Class == 4072 || Class == 4079) {
+		set .@have1, countitem(6122);
+		set .@have2, countitem(6121);
+		set .@give1, 1 - .@have1;
+		set .@give2, 1 - .@have2;
+		
+		// if (.@give1 > 0 && checkweight(6122,.@give1)) {
+		// 	getitem 6122, .@give1;
+		// }
+		// if (.@give2 > 0 && checkweight(6121,.@give2)) {
+		// 	getitem 6121, .@give2;
+		// }
+		if (.@give1 > 0) {
+			getitem 6122, .@give1;
+		}
+		if (.@give2 > 0) {
+			getitem 6121, .@give2;
+		}
+    }
+	// Fire Bottle e Acid Bottle para Genetic (comum e transcendental)
+	if (Class == 4071 || Class == 4078) {
+		set .@have1, countitem(7135);
+		set .@have2, countitem(7136);
+		set .@give1, 5 - .@have1;
+		set .@give2, 5 - .@have2;
+		
+		// if (.@give1 > 0 && checkweight(7135,.@give1)) {
+		// 	getitem 7135, .@give1;
+		// }
+		// if (.@give2 > 0 && checkweight(7136,.@give2)) {
+		// 	getitem 7136, .@give2;
+		// }
+        if (.@give1 > 0) {
+			getitem 7135, .@give1;
+		}
+		if (.@give2 > 0) {
+			getitem 7136, .@give2;
+		}
+	}
+	
+	// Rune Knight Items (comum e transcendental)
+	if (Class == 4054 || Class == 4060) {
+		// Verificar quantos de cada item o jogador tem
+		set .@have1, countitem(12725);  // Item 1
+		set .@have2, countitem(12726);  // Item 2
+		set .@have3, countitem(12727);  // Item 3
+		set .@have4, countitem(12728);  // Item 4
+		set .@have5, countitem(12729);  // Item 5
+		set .@have6, countitem(12730);  // Item 6
+		set .@have7, countitem(12731);  // Item 7
+		set .@have8, countitem(12732);  // Item 8
+		set .@have9, countitem(12733);  // Item 9
+		set .@have10, countitem(22540); // Item 10
+		
+		// Calcular quantos dar de cada
+		set .@give1, 3 - .@have1;
+		set .@give2, 3 - .@have2;
+		set .@give3, 3 - .@have3;
+		set .@give4, 3 - .@have4;
+		set .@give5, 3 - .@have5;
+		set .@give6, 3 - .@have6;
+		set .@give7, 3 - .@have7;
+		set .@give8, 3 - .@have8;
+		set .@give9, 3 - .@have9;
+		set .@give10, 2 - .@have10;
+		
+		// Dar os itens se houver espaço
+	// 	if (.@give1 > 0 && checkweight(12725,.@give1)) getitem 12725, .@give1;
+	// 	if (.@give2 > 0 && checkweight(12726,.@give2)) getitem 12726, .@give2;
+	// 	if (.@give3 > 0 && checkweight(12727,.@give3)) getitem 12727, .@give3;
+	// 	if (.@give4 > 0 && checkweight(12728,.@give4)) getitem 12728, .@give4;
+	// 	if (.@give5 > 0 && checkweight(12729,.@give5)) getitem 12729, .@give5;
+	// 	if (.@give6 > 0 && checkweight(12730,.@give6)) getitem 12730, .@give6;
+	// 	if (.@give7 > 0 && checkweight(12731,.@give7)) getitem 12731, .@give7;
+	// 	if (.@give8 > 0 && checkweight(12732,.@give8)) getitem 12732, .@give8;
+	// 	if (.@give9 > 0 && checkweight(12733,.@give9)) getitem 12733, .@give9;
+	// 	if (.@give10 > 0 && checkweight(22540,.@give10)) getitem 22540, .@give10;
+	// }
+		if (.@give1 > 0) getitem 12725, .@give1;
+		if (.@give2 > 0) getitem 12726, .@give2;
+		if (.@give3 > 0) getitem 12727, .@give3;
+		if (.@give4 > 0) getitem 12728, .@give4;
+		if (.@give5 > 0) getitem 12729, .@give5;
+		if (.@give6 > 0) getitem 12730, .@give6;
+		if (.@give7 > 0) getitem 12731, .@give7;
+		if (.@give8 > 0) getitem 12732, .@give8;
+		if (.@give9 > 0) getitem 12733, .@give9;
+		if (.@give10 > 0) getitem 22540, .@give10;
+	}
+	// end;
+}
+
+
+// Duplicates
+quiz_02,245,351,4	duplicate(Healer Blue)	Healer Blue#quiz_02_2	450
+quiz_02,152,353,6	duplicate(Healer Blue)	Healer Red#quiz_02	450
+quiz_02,254,351,6	duplicate(Healer Blue)	Healer Red#quiz_02_2	450

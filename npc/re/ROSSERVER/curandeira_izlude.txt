@@ -1,0 +1,421 @@
+izlude,131,145,5	script	Healer	450,{
+setoption 0x40 | Option_Invisible | Option_Xmas, 0;
+
+if (gettimetick(2) - #healer_last_use < 2) end;
+    set #healer_last_use, gettimetick(2);
+
+switch (Class) {
+    case Job_Arch_Bishop_T:
+		sc_start SC_ASPDPOTION0, 1800000, 4;
+		break;
+	case Job_Wanderer_T:
+	case Job_Minstrel_T:
+        sc_start SC_ASPDPOTION0, 1800000, 4;
+        addspiritball 5, 300000;
+        sc_start SC_Concentrate, 300000, 10;
+        sc_start SC_EXPIATIO, 270000, 5;
+        sc_start2 SC_STRIKING, 90000, 5, 100;
+        break;
+    case Job_Sorcerer_T:
+        sc_start SC_ASPDPOTION1, 1800000, 6;
+        sc_start SC_ENERGYCOAT, 300000, 1;
+        summonelemental "VENTUS", 1, 300000, 2;
+        sc_start SC_EXPIATIO, 270000, 5;
+        break;
+	case Job_Ranger_T:
+        // sc_end SC_ALL;
+        // atcommand "@resetcooltime";
+        addspiritball 5, 300000;
+        sc_start SC_ASPDPOTION1, 1800000, 6;
+        // sc_start SC_UNLIMIT, 300000, 1;
+        sc_start SC_Concentrate, 300000, 10;
+        sc_start SC_WINDWALK, 300000, 10;
+        sc_start SC_TRUESIGHT, 300000, 10;
+        sc_start SC_FEARBREEZE, 300000, 5;
+        sc_start SC_EXPIATIO, 270000, 5;
+        sc_start2 SC_STRIKING, 90000, 5, 100;
+        // atcommand "@resetcooltime";
+        break;
+	case Job_Guillotine_Cross_T:
+        sc_start SC_ASPDPOTION1, 1800000, 6;
+        addspiritball 5, 300000;
+        sc_start SC_EXPIATIO, 270000, 5;
+        sc_start2 SC_STRIKING, 90000, 5, 100;
+        break;
+    case Job_Warlock_T:
+        sc_start SC_ASPDPOTION2, 1800000, 9;
+        sc_start SC_ENERGYCOAT, 300000, 1;
+        sc_start SC_TELEKINESIS_INTENSE, 300000, 1;
+        sc_start SC_SIGHTBLASTER, 900000, 1;
+        sc_start SC_EXPIATIO, 270000, 5;
+        break;
+    case Job_Royal_Guard_T:
+        sc_start SC_ASPDPOTION2, 1800000, 9;
+        addspiritball 5, 300000;
+        sc_start SC_EXPIATIO, 270000, 5;
+        sc_start SC_INSPIRATION, 300000, 5;
+        sc_start SC_FORCEOFVANGUARD, 300000, 5;
+        sc_start SC_AUTOBERSERK, 300000, 1;
+        sc_start SC_ENDURE, 37000, 10;
+        break;
+	case Job_Rune_Knight_T:
+        sc_start SC_ASPDPOTION2, 1800000, 9;
+        addspiritball 5, 300000;
+        sc_start SC_EXPIATIO, 270000, 5;
+        sc_start2 SC_STRIKING, 90000, 5, 100;
+        sc_start SC_CONCENTRATION, 60000, 5;
+        sc_start SC_ENCHANTBLADE, 300000, 10;
+        // sc_start SC_TWOHANDQUICKEN, 300000, 10;
+        // sc_start SC_ENCHANTBLADE, 300000, 10;
+        if (getequipisequiped(EQI_HAND_R)) {
+            .@wtype = getiteminfo(getequipid(EQI_HAND_R), ITEMINFO_SUBTYPE);
+            if (.@wtype == 3) {
+                sc_start SC_TWOHANDQUICKEN, 300000, 10;
+            }
+            sc_start SC_AURABLADE, 120000, 5;
+        }
+        break;
+	case Job_Shadow_Chaser_T:
+        sc_start SC_ASPDPOTION2, 1800000, 9;
+        addspiritball 5, 300000;
+        sc_start SC_EXPIATIO, 270000, 5;
+        sc_start2 SC_STRIKING, 90000, 5, 100;
+        break;
+	case Job_Mechanic_T:
+        sc_start SC_ASPDPOTION2, 1800000, 9;
+        addspiritball 5, 300000;
+        sc_start SC_EXPIATIO, 270000, 5;
+        sc_start SC_LOUD, 300000, 1;
+        sc_start SC_MELTDOWN, 300000, 10;
+        sc_start SC_WEAPONPERFECTION, 300000, 5;
+        sc_start SC_OVERTHRUST, 300000, 5;
+        sc_start SC_MAXIMIZEPOWER, 300000, 1;
+        sc_start2 SC_STRIKING, 90000, 5, 100;
+        if (getequipisequiped(EQI_HAND_R)) {
+            .@wtype = getiteminfo(getequipid(EQI_HAND_R), ITEMINFO_SUBTYPE);
+            if (.@wtype == 6 || .@wtype == 7 || .@wtype == 8 || .@wtype == 9) {
+                sc_start SC_ADRENALINE, 300000, 5;
+            }
+        }
+        if (getskilllv("NC_MADOLICENCE")) {
+            if (Class == 4064) { // Mecanico
+                if (ismounting()) {
+                    //end;
+                } else if (checkmadogear()) {
+                    //end;
+                } else {
+                    setmadogear; // So monta, nao alterna
+                }
+            }
+        }
+        if (checkmadogear()) {
+            sc_start SC_ACCELERATION, 60000, 3;
+            sc_start SC_HOVERING, 90000, 1;
+        }
+    break;
+    case Job_Genetic_T:
+		sc_start SC_ASPDPOTION2, 1800000, 9;
+        sc_start SC_LOUD, 300000, 1;
+		break;
+    case Job_Sura_T:
+        sc_start SC_EXPLOSIONSPIRITS, 300000, 10;
+        sc_start SC_RAISINGDRAGON, 300000, 10;
+        sc_start SC_GT_ENERGYGAIN, 300000, 3;
+        sc_start SC_GT_REVITALIZE, 300000, 5;
+        addspiritball 15, 300000;
+        sc_start SC_ASPDPOTION1, 1800000, 6;
+        sc_start SC_EXPIATIO, 270000, 5;
+        sc_start2 SC_STRIKING, 90000, 5, 100;
+		break;
+}
+
+
+
+percentheal 100,100;
+atcommand "@resetcooltime";
+atcommand "@repairall";
+atcommand "@identifyall";
+// sc_start SC_BLESSING,300000,10; // Cast Blessing level 10 for 600 seconds
+// sc_start SC_INCREASEAGI,300000,10; // Cast Increase Agility level 10 for 600 seconds
+// npcskill "AL_ANGELUS", 10, 60, 60;
+
+// npcskill "PR_GLORIA", 5, 60, 60;
+// npcskill "PR_IMPOSITIO", 5, 60, 60;
+// npcskill "PR_SUFFRAGIUM", 3, 60, 60;
+// npcskill "PR_MAGNIFICAT", 5, 60, 60;
+sc_start SC_BLESSING, 360000, 16;
+// npcskill "AB_CLEMENTIA", 3, 60, 60;
+sc_start SC_INCREASEAGI,300000,14;
+// npcskill "AB_CANTO", 1, 1, 1;
+// npcskill "AB_SECRAMENT", 5, 60, 60;
+sc_start4 SC_KYRIE, 120000, 10, 0, 0, 7;
+// npcskill "AB_PRAEFATIO", 10, 60, 60;
+// npcskill "AB_LAUDARAMUS", 4, 60, 60;
+// npcskill "AB_LAUDAAGNUS", 4, 60, 60;
+sc_start SC_ASSUMPTIO, 300000, 5;
+
+sc_start SC_ANGELUS, 300000, 10;
+sc_start SC_GLORIA, 30000, 5;
+sc_start SC_IMPOSITIO, 120000, 5;
+sc_start SC_SUFFRAGIUM, 60000, 3;
+sc_start SC_MAGNIFICAT, 90000, 5;
+sc_start SC_SECRAMENT, 180000, 5;
+// sc_start4 SC_KYRIE, 120000, 10, 0, 0, 7;
+sc_start SC_LAUDARAMUS, 60000, 4;
+sc_start SC_LAUDAAGNUS, 60000, 4;
+
+// Itens consumíveis (sc_start direto)
+sc_start2 SC_PROMOTE_HEALTH_RESERCH, 500000, 1, 3;    // 12424 HP Increase Potion L
+sc_start2 SC_ENERGY_DRINK_RESERCH, 500000, 1, 3;      // 12427 SP Increase Potion L
+sc_start2 SC_ENERGY_DRINK_RESERCH,500000,1,2; //vitata 500
+sc_start SC_EXTRACT_SALAMINE_JUICE, 500000, 10;        // 12437 Concentrated Ceromain Soup
+sc_start SC_SAVAGE_STEAK, 300000, 20;                  // 12429 Savage Full Roast
+sc_start SC_COCKTAIL_WARG_BLOOD, 300000, 20;           // 12430 Cocktail Warg Blood
+sc_start SC_MINOR_BBQ, 300000, 20;                     // 12431 Minor Stew
+sc_start SC_SIROMA_ICE_TEA, 300000, 20;                // 12432 Siroma Iced Tea
+sc_start SC_DROCERA_HERB_STEAMED, 300000, 20;          // 12433 Drosera Herb Salad
+sc_start SC_PUTTI_TAILS_NOODLES, 300000, 20;           // 12434 Petite Tail Noodles
+sc_start4 SC_ARMOR_ELEMENT_FIRE, 1200000, -15, 0, 20, 0;   // 12118 Fireproof
+sc_start4 SC_ARMOR_ELEMENT_EARTH, 1200000, 0, 20, -15, 0;  // 12120 Earthproof
+sc_start4 SC_ARMOR_ELEMENT_WIND, 1200000, 0, -15, 0, 20;   // 12121 Thunderproof
+
+
+
+
+percentheal 100,100;
+
+callfunc "F_DoRestock";
+
+	// Set cart, falcon or riding
+    if (getskilllv("MC_PUSHCART")) {
+    .@cart_type = rand(1,12); // sorteia um número entre 1 e 12
+    atcommand "@cart " + .@cart_type;
+}
+    
+    // if (getskilllv("HT_FALCON")) {
+    //     atcommand "@option 0 0 16";
+    // }
+    
+    // if (getskilllv("KN_RIDING")) {
+    //     if (Class == 4060) {
+    //         if (checkdragon()) {
+    //         } else {
+    //             atcommand "@mount";
+    //         }
+    //     }
+    //     else if (Class == 4073) {
+    //         atcommand "@option 0 0 32";
+    //     }
+    // }
+    
+    if (Class == 4079) {// shadow chaser sc
+        skill 149,1,SKILL_PERM;
+        skill 150,1,SKILL_PERM;
+        skill 151,1,SKILL_PERM;
+        skill 152,1,SKILL_PERM;
+        skill 1005,1,SKILL_PERM;
+    }
+    if (Class == 4077){// sura
+        skill 156,1,SKILL_PERM;
+        skill 1015,1,SKILL_PERM;
+        skill 1016,1,SKILL_PERM;
+        }
+    if (Class == 4065) {// GX
+            skill 1004,1,SKILL_PERM;
+            skill 1003,1,SKILL_PERM;
+    }
+    
+    if (Class == 4060) {
+        skill 144,1,SKILL_PERM;
+        if (getskilllv("RK_DRAGONTRAINING")) {
+            if (checkdragon()) {
+            } else {
+                atcommand "@mount";
+            }
+        }
+    }
+
+
+    if (Class == 4073) {
+            atcommand "@option 0 0 32";
+    }
+
+    // if (getskilllv("NC_MADOLICENCE")) {
+    //     if (Class == 4064) {
+    //             atcommand "@mount";
+    //         }
+    //     }
+    
+    // if (getskilllv("NC_MADOLICENCE")) {
+    //     if (Class == 4064) {
+    //         if (ismounting()) {
+    //         } else {
+    //             atcommand "@mount";
+    //         }
+    //     }
+    // }
+    
+            // atcommand "@option 0 0 32 0";
+            // atcommand "@mount";
+
+    //moskaum identificar
+    
+	// Set the NPC to automatically refine all equipped items to the safe level
+	.@safe_levels = 4; // Safe level for Armor and other equipment
+	.@weapon_safe_levels[1] = 7; // Safe level for Level 1 Weapons
+	.@weapon_safe_levels[2] = 6; // Safe level for Level 2 Weapons
+	.@weapon_safe_levels[3] = 5; // Safe level for Level 3 Weapons
+	.@weapon_safe_levels[4] = 4; // Safe level for Level 4 Weapons
+
+	// Array of equipment positions excluding accessories, mid, and low headgear
+	setarray .@positions[0], EQI_HEAD_TOP, EQI_ARMOR, EQI_HAND_L, EQI_HAND_R, EQI_GARMENT, EQI_SHOES;
+
+	// Loop through each equipped item
+	for (.@i = 0; .@i < getarraysize(.@positions); .@i++) {
+		.@part = .@positions[.@i];
+		if (getequipisequiped(.@part) && getequipisenableref(.@part)) {
+			// Get the current refine level
+			.@current_refine = getequiprefinerycnt(.@part);
+			
+			// Determine the safe refine level
+			if (getequipweaponlv(.@part) > 0) {
+				.@safe_level = .@weapon_safe_levels[getequipweaponlv(.@part)];
+			} else {
+				.@safe_level = .@safe_levels;
+			}
+
+			// Refine the item to the safe level
+			while (.@current_refine < .@safe_level) {
+				successrefitem .@part;
+				.@current_refine++;
+			}
+		}
+	}
+
+     if (Class == Job_Clown) {
+        skill 1010,1,0;
+    }
+//itens limitados
+	// EDP para Guillotine Cross (comum e transcendental)
+	if (Class == 4059 || Class == 4065) {
+		set .@have, countitem(678);
+		set .@give, 3 - .@have;
+		// if (.@give > 0 && checkweight(678,.@give)) {
+		// 	getitem 678, .@give;
+		// }
+        if (.@give > 0) {
+			getitem 678, .@give;
+		}
+	}
+	
+    //flauta lobo range 4056 4062
+    if (Class == 4056 || Class == 4062) {
+		set .@have, countitem(6124);
+		set .@give, 1 - .@have;
+		// if (.@give > 0 && checkweight(6124,.@give)) {
+		// 	getitem 6124, .@give;
+		// }
+        if (.@give > 0) {
+			getitem 6124, .@give;
+		}
+	}
+    //shadow chaser pincel
+	if (Class == 4072 || Class == 4079) {
+		set .@have1, countitem(6122);
+		set .@have2, countitem(6121);
+		set .@give1, 1 - .@have1;
+		set .@give2, 1 - .@have2;
+		
+		// if (.@give1 > 0 && checkweight(6122,.@give1)) {
+		// 	getitem 6122, .@give1;
+		// }
+		// if (.@give2 > 0 && checkweight(6121,.@give2)) {
+		// 	getitem 6121, .@give2;
+		// }
+		if (.@give1 > 0) {
+			getitem 6122, .@give1;
+		}
+		if (.@give2 > 0) {
+			getitem 6121, .@give2;
+		}
+    }
+	// Fire Bottle e Acid Bottle para Genetic (comum e transcendental)
+	if (Class == 4071 || Class == 4078) {
+		set .@have1, countitem(7135);
+		set .@have2, countitem(7136);
+		set .@give1, 5 - .@have1;
+		set .@give2, 5 - .@have2;
+		
+		// if (.@give1 > 0 && checkweight(7135,.@give1)) {
+		// 	getitem 7135, .@give1;
+		// }
+		// if (.@give2 > 0 && checkweight(7136,.@give2)) {
+		// 	getitem 7136, .@give2;
+		// }
+        if (.@give1 > 0) {
+			getitem 7135, .@give1;
+		}
+		if (.@give2 > 0) {
+			getitem 7136, .@give2;
+		}
+	}
+	
+	// Rune Knight Items (comum e transcendental)
+	if (Class == 4054 || Class == 4060) {
+		// Verificar quantos de cada item o jogador tem
+		set .@have1, countitem(12725);  // Item 1
+		set .@have2, countitem(12726);  // Item 2
+		set .@have3, countitem(12727);  // Item 3
+		set .@have4, countitem(12728);  // Item 4
+		set .@have5, countitem(12729);  // Item 5
+		set .@have6, countitem(12730);  // Item 6
+		set .@have7, countitem(12731);  // Item 7
+		set .@have8, countitem(12732);  // Item 8
+		set .@have9, countitem(12733);  // Item 9
+		set .@have10, countitem(22540); // Item 10
+		
+		// Calcular quantos dar de cada
+		set .@give1, 3 - .@have1;
+		set .@give2, 3 - .@have2;
+		set .@give3, 3 - .@have3;
+		set .@give4, 3 - .@have4;
+		set .@give5, 3 - .@have5;
+		set .@give6, 3 - .@have6;
+		set .@give7, 3 - .@have7;
+		set .@give8, 3 - .@have8;
+		set .@give9, 3 - .@have9;
+		set .@give10, 2 - .@have10;
+		
+		// Dar os itens se houver espaço
+	// 	if (.@give1 > 0 && checkweight(12725,.@give1)) getitem 12725, .@give1;
+	// 	if (.@give2 > 0 && checkweight(12726,.@give2)) getitem 12726, .@give2;
+	// 	if (.@give3 > 0 && checkweight(12727,.@give3)) getitem 12727, .@give3;
+	// 	if (.@give4 > 0 && checkweight(12728,.@give4)) getitem 12728, .@give4;
+	// 	if (.@give5 > 0 && checkweight(12729,.@give5)) getitem 12729, .@give5;
+	// 	if (.@give6 > 0 && checkweight(12730,.@give6)) getitem 12730, .@give6;
+	// 	if (.@give7 > 0 && checkweight(12731,.@give7)) getitem 12731, .@give7;
+	// 	if (.@give8 > 0 && checkweight(12732,.@give8)) getitem 12732, .@give8;
+	// 	if (.@give9 > 0 && checkweight(12733,.@give9)) getitem 12733, .@give9;
+	// 	if (.@give10 > 0 && checkweight(22540,.@give10)) getitem 22540, .@give10;
+	// }
+		if (.@give1 > 0) getitem 12725, .@give1;
+		if (.@give2 > 0) getitem 12726, .@give2;
+		if (.@give3 > 0) getitem 12727, .@give3;
+		if (.@give4 > 0) getitem 12728, .@give4;
+		if (.@give5 > 0) getitem 12729, .@give5;
+		if (.@give6 > 0) getitem 12730, .@give6;
+		if (.@give7 > 0) getitem 12731, .@give7;
+		if (.@give8 > 0) getitem 12732, .@give8;
+		if (.@give9 > 0) getitem 12733, .@give9;
+		if (.@give10 > 0) getitem 22540, .@give10;
+	}
+	// end;
+}
+
+// Duplicates
+//quiz_02,152,356,6	duplicate(Restock)	Restock Red#quiz_02	666
+izlude,51,159,6	duplicate(Healer)	Healer West#izlude	450
+//izlude,47,132,5 duplicate(Healer)   Healer West#izlude  450
+// crystilia,67,90,6	duplicate(Healer)	Healer#crystilia	475
+// quiz_02,143,353,6	duplicate(Healer)	Healer Blue#quiz_02	475
+// quiz_02,157,353,6	duplicate(Healer)	Healer Red#quiz_02	475

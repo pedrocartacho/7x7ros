@@ -1,0 +1,2 @@
+// Internal default is limited to 128 lines.  If you need more, you will need to modify the MOTD_LINE_SIZE definition in pc.cpp
+Contribuiram significativamente para a criação do servidor: Timbalaiê, Fissuris, Narutekz, Baray, uniatrix, Illegit, Jooe, Fatal, Crime, Karl Larenz (Paprika), Cremané, Ricardo, elmmO, iarumas e os jogadores de todas as versões.

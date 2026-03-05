@@ -1,0 +1,508 @@
+// ==============================================================================
+// Arena 7x7 - Funï¿½ï¿½es Compartilhadas OTIMIZADAS (SEM LAG)
+// ==============================================================================
+
+// ============================================================================
+// Funcao OTIMIZADA para enviar estatisticas da partida
+// ============================================================================
+function	script	F_SendMatchStats	{
+	set .@match_id, getarg(0);
+	set .@winner_team, getarg(1);  // 0=empate, 1=blue, 2=red
+	
+	// =====================================================================
+	// OTIMIZAï¿½ï¿½O 1: UMA ï¿½NICA QUERY COM TODOS OS DADOS (incluindo duraï¿½ï¿½o)
+	// =====================================================================
+	query_sql(
+		"SELECT " +
+			"mp.char_id, mp.char_name, mp.team, mp.job_class, " +
+			"COALESCE(ms.kills, 0) as kills, " +
+			"COALESCE(ms.deaths, 0) as deaths, " +
+			"COALESCE(ms.assists, 0) as assists, " +
+			"COALESCE(ms.damage_done, 0) as dmg_done, " +
+			"COALESCE(ms.damage_received, 0) as dmg_recv, " +
+			"COALESCE(ms.skills_used + ms.items_used, 0) as actions, " +
+			"c.guild_id, " +
+			"m.map_name, " +
+			"UNIX_TIMESTAMP(m.end_time) - UNIX_TIMESTAMP(m.start_time) as duration " +
+		"FROM arena7x7_match_players mp " +
+		"LEFT JOIN arena7x7_match_stats ms ON mp.match_id = ms.match_id AND mp.char_id = ms.char_id " +
+		"LEFT JOIN `char` c ON mp.char_id = c.char_id " +
+		"LEFT JOIN arena7x7_matches m ON mp.match_id = m.match_id " +
+		"WHERE mp.match_id = " + .@match_id + " " +
+		"ORDER BY mp.team, ms.kills DESC",
+		.@char_ids, .@names$, .@teams, .@job_classes,
+		.@kills, .@deaths, .@assists, .@dmg_done, .@dmg_recv, .@actions,
+		.@guild_ids, .@map_name$, .@durations
+	);
+	
+	if (getarraysize(.@char_ids) == 0) return; // Sem dados
+	
+	// Pegar valores ï¿½nicos
+	set .@duration, .@durations[0];
+	set .@map$, .@map_name$[0];
+	if (.@map$ == "") set .@map$, "ros2024";
+	
+	// =====================================================================
+	// OTIMIZAï¿½ï¿½O 2: IDENTIFICAR GUILDS SEM QUERIES EXTRAS
+	// =====================================================================
+	set .@blue_guild_id, 0;
+	set .@red_guild_id, 0;
+	set .@blue_guild$, "";
+	set .@red_guild$, "";
+	
+	for (set .@i, 0; .@i < getarraysize(.@char_ids); set .@i, .@i + 1) {
+		if (.@teams[.@i] == 1 && .@blue_guild_id == 0) {
+			set .@blue_guild_id, .@guild_ids[.@i];
+			if (.@blue_guild_id > 0) {
+				set .@blue_guild$, getguildname(.@blue_guild_id);
+			}
+		}
+		if (.@teams[.@i] == 2 && .@red_guild_id == 0) {
+			set .@red_guild_id, .@guild_ids[.@i];
+			if (.@red_guild_id > 0) {
+				set .@red_guild$, getguildname(.@red_guild_id);
+			}
+		}
+		if (.@blue_guild_id > 0 && .@red_guild_id > 0) break;
+	}
+	
+	// Fallback para nomes padrï¿½o
+	if (.@blue_guild$ == "") set .@blue_guild$, "BLUE TEAM";
+	if (.@red_guild$ == "") set .@red_guild$, "RED TEAM";
+	
+	// =====================================================================
+	// OTIMIZAï¿½ï¿½O 3: CALCULAR APM EM MEMï¿½RIA (sem queries)
+	// =====================================================================
+	set .@blue_total_apm, 0;
+	set .@blue_count, 0;
+	set .@red_total_apm, 0;
+	set .@red_count, 0;
+	
+	// Criar array de APM individual
+	setarray .@player_apm[0], 0;
+	
+	for (set .@i, 0; .@i < getarraysize(.@char_ids); set .@i, .@i + 1) {
+		if (.@duration > 0 && .@actions[.@i] > 0) {
+			set .@player_apm[.@i], (.@actions[.@i] * 600) / .@duration;
+		} else {
+			set .@player_apm[.@i], 0;
+		}
+		
+		if (.@teams[.@i] == 1) {
+			set .@blue_total_apm, .@blue_total_apm + .@player_apm[.@i];
+			set .@blue_count, .@blue_count + 1;
+		} else if (.@teams[.@i] == 2) {
+			set .@red_total_apm, .@red_total_apm + .@player_apm[.@i];
+			set .@red_count, .@red_count + 1;
+		}
+	}
+	
+	// APM mï¿½dio dos times
+	if (.@blue_count > 0) {
+		set .@blue_apm, .@blue_total_apm / .@blue_count;
+	}
+	if (.@red_count > 0) {
+		set .@red_apm, .@red_total_apm / .@red_count;
+	}
+	
+	// =====================================================================
+	// ENVIAR PARA GUILD CHAT (sem sleeps)
+	// =====================================================================
+	
+	// Mensagens de resultado
+	if (.@winner_team == 1) {
+		set .@blue_result$, "[VITORIA] Partida " + .@match_id + " encerrada!";
+		set .@red_result$, "[DERROTA] Partida " + .@match_id + " encerrada!";
+	} else if (.@winner_team == 2) {
+		set .@blue_result$, "[DERROTA] Partida " + .@match_id + " encerrada!";
+		set .@red_result$, "[VITORIA] Partida " + .@match_id + " encerrada!";
+	} else {
+		set .@blue_result$, "[EMPATE] Partida " + .@match_id + " encerrada!";
+		set .@red_result$, "[EMPATE] Partida " + .@match_id + " encerrada!";
+	}
+	
+	// BLUE GUILD
+	if (.@blue_guild_id > 0) {
+		guildmes(.@blue_guild_id, "========================================");
+		guildmes(.@blue_guild_id, .@blue_result$);
+		guildmes(.@blue_guild_id, "---- NOSSO TIME (BLUE) ----");
+		
+		for (set .@i, 0; .@i < getarraysize(.@char_ids); set .@i, .@i + 1) {
+			if (.@teams[.@i] == 1) {
+				set .@class$, callfunc("F_GetClassName", .@job_classes[.@i]);
+				guildmes(.@blue_guild_id, .@names$[.@i] + " (" + .@class$ + "): " + 
+					.@kills[.@i] + "K/" + .@deaths[.@i] + "D/" + .@assists[.@i] + "A | " +
+					"DMG:" + .@dmg_done[.@i] + " RCV:" + .@dmg_recv[.@i]);
+			}
+		}
+		
+		guildmes(.@blue_guild_id, "---- TIME ADVERSARIO (RED) ----");
+		
+		for (set .@i, 0; .@i < getarraysize(.@char_ids); set .@i, .@i + 1) {
+			if (.@teams[.@i] == 2) {
+				set .@class$, callfunc("F_GetClassName", .@job_classes[.@i]);
+				guildmes(.@blue_guild_id, .@names$[.@i] + " (" + .@class$ + "): " + 
+					.@kills[.@i] + "K/" + .@deaths[.@i] + "D/" + .@assists[.@i] + "A | " +
+					"DMG:" + .@dmg_done[.@i] + " RCV:" + .@dmg_recv[.@i]);
+			}
+		}
+		
+		guildmes(.@blue_guild_id, "========================================");
+	}
+	
+	// RED GUILD
+	if (.@red_guild_id > 0) {
+		guildmes(.@red_guild_id, "========================================");
+		guildmes(.@red_guild_id, .@red_result$);
+		guildmes(.@red_guild_id, "---- NOSSO TIME (RED) ----");
+		
+		for (set .@i, 0; .@i < getarraysize(.@char_ids); set .@i, .@i + 1) {
+			if (.@teams[.@i] == 2) {
+				set .@class$, callfunc("F_GetClassName", .@job_classes[.@i]);
+				guildmes(.@red_guild_id, .@names$[.@i] + " (" + .@class$ + "): " + 
+					.@kills[.@i] + "K/" + .@deaths[.@i] + "D/" + .@assists[.@i] + "A | " +
+					"DMG:" + .@dmg_done[.@i] + " RCV:" + .@dmg_recv[.@i]);
+			}
+		}
+		
+		guildmes(.@red_guild_id, "---- TIME ADVERSARIO (BLUE) ----");
+		
+		for (set .@i, 0; .@i < getarraysize(.@char_ids); set .@i, .@i + 1) {
+			if (.@teams[.@i] == 1) {
+				set .@class$, callfunc("F_GetClassName", .@job_classes[.@i]);
+				guildmes(.@red_guild_id, .@names$[.@i] + " (" + .@class$ + "): " + 
+					.@kills[.@i] + "K/" + .@deaths[.@i] + "D/" + .@assists[.@i] + "A | " +
+					"DMG:" + .@dmg_done[.@i] + " RCV:" + .@dmg_recv[.@i]);
+			}
+		}
+		
+		guildmes(.@red_guild_id, "========================================");
+	}
+	
+	// =====================================================================
+	// ANUNCIAR NO MAPA (sem sleeps, formataï¿½ï¿½o otimizada)
+	// =====================================================================
+	
+	// Formatar APM do time azul
+	set .@blue_apm_int, .@blue_apm / 10;
+	set .@blue_apm_dec, .@blue_apm % 10;
+	
+	mapannounce .@map$, "Estatísticas da " + .@blue_guild$ + 
+		" (" + .@blue_apm_int + "." + .@blue_apm_dec + " APM):", bc_map, 0x00BFFF;
+	
+	// Estatísticas individuais do time azul
+	for (set .@i, 0; .@i < getarraysize(.@char_ids); set .@i, .@i + 1) {
+		if (.@teams[.@i] == 1) {
+			set .@class$, callfunc("F_GetClassName", .@job_classes[.@i]);
+			set .@apm_int, .@player_apm[.@i] / 10;
+			set .@apm_dec, .@player_apm[.@i] % 10;
+			
+			mapannounce .@map$, .@names$[.@i] + " (" + .@class$ + "): " + 
+				.@apm_int + "." + .@apm_dec + " APM, " + 
+				.@kills[.@i] + " Kills, " + .@deaths[.@i] + " Death | " +
+				"DMG:" + .@dmg_done[.@i] + " RCV:" + .@dmg_recv[.@i], bc_map, 0x00BFFF;
+		}
+	}
+	
+	// Formatar APM do time vermelho
+	set .@red_apm_int, .@red_apm / 10;
+	set .@red_apm_dec, .@red_apm % 10;
+	
+	mapannounce .@map$, "Estatísticas da " + .@red_guild$ + 
+		" (" + .@red_apm_int + "." + .@red_apm_dec + " APM):", bc_map, 0xFF6347;
+	
+	// Estatísticas individuais do time vermelho
+	for (set .@i, 0; .@i < getarraysize(.@char_ids); set .@i, .@i + 1) {
+		if (.@teams[.@i] == 2) {
+			set .@class$, callfunc("F_GetClassName", .@job_classes[.@i]);
+			set .@apm_int, .@player_apm[.@i] / 10;
+			set .@apm_dec, .@player_apm[.@i] % 10;
+			
+			mapannounce .@map$, .@names$[.@i] + " (" + .@class$ + "): " + 
+				.@apm_int + "." + .@apm_dec + " APM, " + 
+				.@kills[.@i] + " Kills, " + .@deaths[.@i] + " Death | " +
+				"DMG:" + .@dmg_done[.@i] + " RCV:" + .@dmg_recv[.@i], bc_map, 0xFF6347;
+		}
+	}
+	
+	return;
+}
+
+// ============================================================================
+// Funcao para converter job_class em nome abreviado da classe
+// ============================================================================
+function	script	F_GetClassName	{
+	set .@job, getarg(0);
+	
+	// 3rd Classes Trans
+	if (.@job == 4060) return "RK";
+	if (.@job == 4061) return "WL";
+	if (.@job == 4062) return "Ranger";
+	if (.@job == 4063) return "AB";
+	if (.@job == 4064) return "Mecha";
+	if (.@job == 4065) return "GX";
+	if (.@job == 4066) return "RG";
+	if (.@job == 4067) return "Sorc";
+	if (.@job == 4068) return "Trova";
+	if (.@job == 4069) return "Musa";
+	if (.@job == 4070) return "Shura";
+	if (.@job == 4071) return "Genetic";
+	if (.@job == 4072) return "SC";
+	
+	// 3rd Classes Base
+	if (.@job == 4054) return "RK";
+	if (.@job == 4055) return "WL";
+	if (.@job == 4056) return "Ranger";
+	if (.@job == 4057) return "AB";
+	if (.@job == 4058) return "Mecha";
+	if (.@job == 4059) return "GC";
+	if (.@job == 4073) return "RG";
+	if (.@job == 4074) return "Sorc";
+	if (.@job == 4075) return "Mins";
+	if (.@job == 4076) return "Wand";
+	if (.@job == 4077) return "Sura";
+	if (.@job == 4078) return "Gene";
+	if (.@job == 4079) return "SC";
+	
+	// Trans 2nd Classes
+	if (.@job == 4008) return "LK";
+	if (.@job == 4009) return "HW";
+	if (.@job == 4010) return "Sniper";
+	if (.@job == 4011) return "HP";
+	if (.@job == 4012) return "WS";
+	if (.@job == 4013) return "SinX";
+	if (.@job == 4015) return "Pala";
+	if (.@job == 4016) return "Prof";
+	if (.@job == 4017) return "Clown";
+	if (.@job == 4018) return "Gypsy";
+	if (.@job == 4019) return "Champ";
+	if (.@job == 4020) return "Creat";
+	if (.@job == 4021) return "Stalker";
+	
+	// 2nd Classes
+	if (.@job == 7) return "Knight";
+	if (.@job == 9) return "Wizard";
+	if (.@job == 11) return "Hunter";
+	if (.@job == 8) return "Priest";
+	if (.@job == 10) return "BS";
+	if (.@job == 12) return "Assassin";
+	if (.@job == 14) return "Crusader";
+	if (.@job == 16) return "Sage";
+	if (.@job == 19) return "Bard";
+	if (.@job == 20) return "Dancer";
+	if (.@job == 15) return "Monk";
+	if (.@job == 18) return "Alche";
+	if (.@job == 17) return "Rogue";
+	
+	// 1st Classes
+	if (.@job == 1) return "Swordman";
+	if (.@job == 2) return "Mage";
+	if (.@job == 3) return "Archer";
+	if (.@job == 4) return "Acolyte";
+	if (.@job == 5) return "Merchant";
+	if (.@job == 6) return "Thief";
+	
+	// Special
+	if (.@job == 23) return "SN";
+	if (.@job == 24) return "Gunner";
+	if (.@job == 25) return "Ninja";
+	if (.@job == 4046) return "Taekwon";
+	if (.@job == 4047) return "SL";
+	if (.@job == 4049) return "SoulL";
+	
+	return "???";
+}
+// F_DoRestock - Devolve itens salvos ao jogador attached
+// Chamada pela Healer e pelo restock automatico ao fim da partida
+function	script	F_DoRestock	{
+	if (qtd501 > 0) { set .@qtd, qtd501; getitem 501, .@qtd - countitem(501); }
+	if (qtd502 > 0) { set .@qtd, qtd502; getitem 502, .@qtd - countitem(502); }
+	if (qtd503 > 0) { set .@qtd, qtd503; getitem 503, .@qtd - countitem(503); }
+	if (qtd504 > 0) { set .@qtd, qtd504; getitem 504, .@qtd - countitem(504); }
+	if (qtd505 > 0) { set .@qtd, qtd505; getitem 505, .@qtd - countitem(505); }
+	if (qtd506 > 0) { set .@qtd, qtd506; getitem 506, .@qtd - countitem(506); }
+	if (qtd545 > 0) { set .@qtd, qtd545; getitem 545, .@qtd - countitem(545); }
+	if (qtd546 > 0) { set .@qtd, qtd546; getitem 546, .@qtd - countitem(546); }
+	if (qtd547 > 0) { set .@qtd, qtd547; getitem 547, .@qtd - countitem(547); }
+	if (qtd522 > 0) { set .@qtd, qtd522; getitem 522, .@qtd - countitem(522); }
+	if (qtd645 > 0) { set .@qtd, qtd645; getitem 645, .@qtd - countitem(645); }
+	if (qtd656 > 0) { set .@qtd, qtd656; getitem 656, .@qtd - countitem(656); }
+	if (qtd657 > 0) { set .@qtd, qtd657; getitem 657, .@qtd - countitem(657); }
+	if (qtd11547 > 0) { set .@qtd, qtd11547; getitem 11547, .@qtd - countitem(11547); }
+	if (qtd11548 > 0) { set .@qtd, qtd11548; getitem 11548, .@qtd - countitem(11548); }
+	if (qtd11549 > 0) { set .@qtd, qtd11549; getitem 11549, .@qtd - countitem(11549); }
+	if (qtd12392 > 0) { set .@qtd, qtd12392; getitem 12392, .@qtd - countitem(12392); }
+	if (qtd12393 > 0) { set .@qtd, qtd12393; getitem 12393, .@qtd - countitem(12393); }
+	if (qtd12394 > 0) { set .@qtd, qtd12394; getitem 12394, .@qtd - countitem(12394); }
+	if (qtd12427 > 0) { set .@qtd, qtd12427; getitem 12427, .@qtd - countitem(12427); }
+	if (qtd12424 > 0) { set .@qtd, qtd12424; getitem 12424, .@qtd - countitem(12424); }
+	if (qtd12436 > 0) { set .@qtd, qtd12436; getitem 12436, .@qtd - countitem(12436); }
+	if (qtd12437 > 0) { set .@qtd, qtd12437; getitem 12437, .@qtd - countitem(12437); }
+	if (qtd12429 > 0) { set .@qtd, qtd12429; getitem 12429, .@qtd - countitem(12429); }
+	if (qtd12430 > 0) { set .@qtd, qtd12430; getitem 12430, .@qtd - countitem(12430); }
+	if (qtd12431 > 0) { set .@qtd, qtd12431; getitem 12431, .@qtd - countitem(12431); }
+	if (qtd12432 > 0) { set .@qtd, qtd12432; getitem 12432, .@qtd - countitem(12432); }
+	if (qtd12433 > 0) { set .@qtd, qtd12433; getitem 12433, .@qtd - countitem(12433); }
+	if (qtd12434 > 0) { set .@qtd, qtd12434; getitem 12434, .@qtd - countitem(12434); }
+	if (qtd12114 > 0) { set .@qtd, qtd12114; getitem 12114, .@qtd - countitem(12114); }
+	if (qtd12115 > 0) { set .@qtd, qtd12115; getitem 12115, .@qtd - countitem(12115); }
+	if (qtd12116 > 0) { set .@qtd, qtd12116; getitem 12116, .@qtd - countitem(12116); }
+	if (qtd12117 > 0) { set .@qtd, qtd12117; getitem 12117, .@qtd - countitem(12117); }
+	if (qtd12118 > 0) { set .@qtd, qtd12118; getitem 12118, .@qtd - countitem(12118); }
+	if (qtd12119 > 0) { set .@qtd, qtd12119; getitem 12119, .@qtd - countitem(12119); }
+	if (qtd12120 > 0) { set .@qtd, qtd12120; getitem 12120, .@qtd - countitem(12120); }
+	if (qtd12121 > 0) { set .@qtd, qtd12121; getitem 12121, .@qtd - countitem(12121); }
+	if (qtd523 > 0) { set .@qtd, qtd523; getitem 523, .@qtd - countitem(523); }
+	if (qtd715 > 0) { set .@qtd, qtd715; getitem 715, .@qtd - countitem(715); }
+	if (qtd716 > 0) { set .@qtd, qtd716; getitem 716, .@qtd - countitem(716); }
+	if (qtd717 > 0) { set .@qtd, qtd717; getitem 717, .@qtd - countitem(717); }
+	if (qtd12004 > 0) { set .@qtd, qtd12004; getitem 12004, .@qtd - countitem(12004); }
+	if (qtd12005 > 0) { set .@qtd, qtd12005; getitem 12005, .@qtd - countitem(12005); }
+	if (qtd12006 > 0) { set .@qtd, qtd12006; getitem 12006, .@qtd - countitem(12006); }
+	if (qtd12007 > 0) { set .@qtd, qtd12007; getitem 12007, .@qtd - countitem(12007); }
+	if (qtd12008 > 0) { set .@qtd, qtd12008; getitem 12008, .@qtd - countitem(12008); }
+	if (qtd12009 > 0) { set .@qtd, qtd12009; getitem 12009, .@qtd - countitem(12009); }
+	if (qtd12010 > 0) { set .@qtd, qtd12010; getitem 12010, .@qtd - countitem(12010); }
+	if (qtd12011 > 0) { set .@qtd, qtd12011; getitem 12011, .@qtd - countitem(12011); }
+	if (qtd12012 > 0) { set .@qtd, qtd12012; getitem 12012, .@qtd - countitem(12012); }
+	if (qtd12013 > 0) { set .@qtd, qtd12013; getitem 12013, .@qtd - countitem(12013); }
+	if (qtd12014 > 0) { set .@qtd, qtd12014; getitem 12014, .@qtd - countitem(12014); }
+	if (qtd12015 > 0) { set .@qtd, qtd12015; getitem 12015, .@qtd - countitem(12015); }
+	if (qtd1065 > 0) { set .@qtd, qtd1065; getitem 1065, .@qtd - countitem(1065); }
+	if (qtd7940 > 0) { set .@qtd, qtd7940; getitem 7940, .@qtd - countitem(7940); }
+	if (qtd6144 > 0) { set .@qtd, qtd6144; getitem 6144, .@qtd - countitem(6144); }
+	if (qtd11513 > 0) { set .@qtd, qtd11513; getitem 11513, .@qtd - countitem(11513); }
+	if (qtd18000 > 0) { set .@qtd, qtd18000; getitem 18000, .@qtd - countitem(18000); }
+	if (qtd18001 > 0) { set .@qtd, qtd18001; getitem 18001, .@qtd - countitem(18001); }
+	if (qtd18002 > 0) { set .@qtd, qtd18002; getitem 18002, .@qtd - countitem(18002); }
+	if (qtd18003 > 0) { set .@qtd, qtd18003; getitem 18003, .@qtd - countitem(18003); }
+	if (qtd18004 > 0) { set .@qtd, qtd18004; getitem 18004, .@qtd - countitem(18004); }
+	if (qtd6145 > 0) { set .@qtd, qtd6145; getitem 6145, .@qtd - countitem(6145); }
+	if (qtd12383 > 0) { set .@qtd, qtd12383; getitem 12383, .@qtd - countitem(12383); }
+	if (qtd6146 > 0) { set .@qtd, qtd6146; getitem 6146, .@qtd - countitem(6146); }
+	if (qtd6147 > 0) { set .@qtd, qtd6147; getitem 6147, .@qtd - countitem(6147); }
+	if (qtd970 > 0) { set .@qtd, qtd970; getitem 970, .@qtd - countitem(970); }
+	if (qtd6210 > 0) { set .@qtd, qtd6210; getitem 6210, .@qtd - countitem(6210); }
+	if (qtd6211 > 0) { set .@qtd, qtd6211; getitem 6211, .@qtd - countitem(6211); }
+	if (qtd6212 > 0) { set .@qtd, qtd6212; getitem 6212, .@qtd - countitem(6212); }
+	if (qtd6213 > 0) { set .@qtd, qtd6213; getitem 6213, .@qtd - countitem(6213); }
+	if (qtd6214 > 0) { set .@qtd, qtd6214; getitem 6214, .@qtd - countitem(6214); }
+	if (qtd6215 > 0) { set .@qtd, qtd6215; getitem 6215, .@qtd - countitem(6215); }
+	if (qtd6216 > 0) { set .@qtd, qtd6216; getitem 6216, .@qtd - countitem(6216); }
+	if (qtd6217 > 0) { set .@qtd, qtd6217; getitem 6217, .@qtd - countitem(6217); }
+	if (qtd7137 > 0) { set .@qtd, qtd7137; getitem 7137, .@qtd - countitem(7137); }
+	if (qtd7138 > 0) { set .@qtd, qtd7138; getitem 7138, .@qtd - countitem(7138); }
+	if (qtd13265 > 0) { set .@qtd, qtd13265; getitem 13265, .@qtd - countitem(13265); }
+	if (qtd13266 > 0) { set .@qtd, qtd13266; getitem 13266, .@qtd - countitem(13266); }
+	if (qtd13267 > 0) { set .@qtd, qtd13267; getitem 13267, .@qtd - countitem(13267); }
+	if (qtd13268 > 0) { set .@qtd, qtd13268; getitem 13268, .@qtd - countitem(13268); }
+	if (qtd13277 > 0) { set .@qtd, qtd13277; getitem 13277, .@qtd - countitem(13277); }
+	if (qtd13280 > 0) { set .@qtd, qtd13280; getitem 13280, .@qtd - countitem(13280); }
+	if (qtd13281 > 0) { set .@qtd, qtd13281; getitem 13281, .@qtd - countitem(13281); }
+	if (qtd13282 > 0) { set .@qtd, qtd13282; getitem 13282, .@qtd - countitem(13282); }
+	if (qtd13283 > 0) { set .@qtd, qtd13283; getitem 13283, .@qtd - countitem(13283); }
+	if (qtd6128 > 0) { set .@qtd, qtd6128; getitem 6128, .@qtd - countitem(6128); }
+	if (qtd12717 > 0) { set .@qtd, qtd12717; getitem 12717, .@qtd - countitem(12717); }
+	if (qtd12718 > 0) { set .@qtd, qtd12718; getitem 12718, .@qtd - countitem(12718); }
+	if (qtd12719 > 0) { set .@qtd, qtd12719; getitem 12719, .@qtd - countitem(12719); }
+	if (qtd12720 > 0) { set .@qtd, qtd12720; getitem 12720, .@qtd - countitem(12720); }
+	if (qtd12721 > 0) { set .@qtd, qtd12721; getitem 12721, .@qtd - countitem(12721); }
+	if (qtd12722 > 0) { set .@qtd, qtd12722; getitem 12722, .@qtd - countitem(12722); }
+	if (qtd12723 > 0) { set .@qtd, qtd12723; getitem 12723, .@qtd - countitem(12723); }
+	if (qtd12724 > 0) { set .@qtd, qtd12724; getitem 12724, .@qtd - countitem(12724); }
+	if (qtd6120 > 0) { set .@qtd, qtd6120; getitem 6120, .@qtd - countitem(6120); }
+	if (qtd6123 > 0) { set .@qtd, qtd6123; getitem 6123, .@qtd - countitem(6123); }
+	if (qtd1025 > 0) { set .@qtd, qtd1025; getitem 1025, .@qtd - countitem(1025); }
+	if (qtd990 > 0) { set .@qtd, qtd990; getitem 990, .@qtd - countitem(990); }
+	if (qtd991 > 0) { set .@qtd, qtd991; getitem 991, .@qtd - countitem(991); }
+	if (qtd992 > 0) { set .@qtd, qtd992; getitem 992, .@qtd - countitem(992); }
+	if (qtd993 > 0) { set .@qtd, qtd993; getitem 993, .@qtd - countitem(993); }
+	if (qtd994 > 0) { set .@qtd, qtd994; getitem 994, .@qtd - countitem(994); }
+	if (qtd995 > 0) { set .@qtd, qtd995; getitem 995, .@qtd - countitem(995); }
+	if (qtd996 > 0) { set .@qtd, qtd996; getitem 996, .@qtd - countitem(996); }
+	if (qtd997 > 0) { set .@qtd, qtd997; getitem 997, .@qtd - countitem(997); }
+	if (qtd6360 > 0) { set .@qtd, qtd6360; getitem 6360, .@qtd - countitem(6360); }
+	if (qtd6361 > 0) { set .@qtd, qtd6361; getitem 6361, .@qtd - countitem(6361); }
+	if (qtd6362 > 0) { set .@qtd, qtd6362; getitem 6362, .@qtd - countitem(6362); }
+	if (qtd6363 > 0) { set .@qtd, qtd6363; getitem 6363, .@qtd - countitem(6363); }
+	if (qtd714 > 0) { set .@qtd, qtd714; getitem 714, .@qtd - countitem(714); }
+	if (qtd1010 > 0) { set .@qtd, qtd1010; getitem 1010, .@qtd - countitem(1010); }
+	if (qtd1011 > 0) { set .@qtd, qtd1011; getitem 1011, .@qtd - countitem(1011); }
+	if (qtd984 > 0) { set .@qtd, qtd984; getitem 984, .@qtd - countitem(984); }
+	if (qtd985 > 0) { set .@qtd, qtd985; getitem 985, .@qtd - countitem(985); }
+	if (qtd612 > 0) { set .@qtd, qtd612; getitem 612, .@qtd - countitem(612); }
+	if (qtd7054 > 0) { set .@qtd, qtd7054; getitem 7054, .@qtd - countitem(7054); }
+	if (qtd1002 > 0) { set .@qtd, qtd1002; getitem 1002, .@qtd - countitem(1002); }
+	if (qtd998 > 0) { set .@qtd, qtd998; getitem 998, .@qtd - countitem(998); }
+	if (qtd999 > 0) { set .@qtd, qtd999; getitem 999, .@qtd - countitem(999); }
+	if (qtd756 > 0) { set .@qtd, qtd756; getitem 756, .@qtd - countitem(756); }
+	if (qtd615 > 0) { set .@qtd, qtd615; getitem 615, .@qtd - countitem(615); }
+	if (qtd100065 > 0) { set .@qtd, qtd100065; getitem 100065, .@qtd - countitem(100065); }
+	if (qtd100066 > 0) { set .@qtd, qtd100066; getitem 100066, .@qtd - countitem(100066); }
+	if (qtd100067 > 0) { set .@qtd, qtd100067; getitem 100067, .@qtd - countitem(100067); }
+	if (qtd100068 > 0) { set .@qtd, qtd100068; getitem 100068, .@qtd - countitem(100068); }
+	if (qtd100069 > 0) { set .@qtd, qtd100069; getitem 100069, .@qtd - countitem(100069); }
+	if (qtd100070 > 0) { set .@qtd, qtd100070; getitem 100070, .@qtd - countitem(100070); }
+	if (qtd100071 > 0) { set .@qtd, qtd100071; getitem 100071, .@qtd - countitem(100071); }
+	if (qtd100072 > 0) { set .@qtd, qtd100072; getitem 100072, .@qtd - countitem(100072); }
+	if (qtd1750 > 0) { set .@qtd, qtd1750; getitem 1750, .@qtd - countitem(1750); }
+	if (qtd1751 > 0) { set .@qtd, qtd1751; getitem 1751, .@qtd - countitem(1751); }
+	if (qtd1752 > 0) { set .@qtd, qtd1752; getitem 1752, .@qtd - countitem(1752); }
+	if (qtd1753 > 0) { set .@qtd, qtd1753; getitem 1753, .@qtd - countitem(1753); }
+	if (qtd1754 > 0) { set .@qtd, qtd1754; getitem 1754, .@qtd - countitem(1754); }
+	if (qtd1755 > 0) { set .@qtd, qtd1755; getitem 1755, .@qtd - countitem(1755); }
+	if (qtd1756 > 0) { set .@qtd, qtd1756; getitem 1756, .@qtd - countitem(1756); }
+	if (qtd1757 > 0) { set .@qtd, qtd1757; getitem 1757, .@qtd - countitem(1757); }
+	if (qtd1762 > 0) { set .@qtd, qtd1762; getitem 1762, .@qtd - countitem(1762); }
+	if (qtd1765 > 0) { set .@qtd, qtd1765; getitem 1765, .@qtd - countitem(1765); }
+	if (qtd1767 > 0) { set .@qtd, qtd1767; getitem 1767, .@qtd - countitem(1767); }
+	if (qtd1770 > 0) { set .@qtd, qtd1770; getitem 1770, .@qtd - countitem(1770); }
+	if (qtd7049 > 0) { set .@qtd, qtd7049; getitem 7049, .@qtd - countitem(7049); }
+	if (qtd1761 > 0) { set .@qtd, qtd1761; getitem 1761, .@qtd - countitem(1761); }
+	if (qtd1768 > 0) { set .@qtd, qtd1768; getitem 1768, .@qtd - countitem(1768); }
+	return;
+}
+
+// ============================================================================
+// Arena_AutoRestock - Executa F_DoRestock para todos os players em ros2024
+// Chamado no OnStop da arena ANTES do warp de saida
+// donpcevent "Arena_AutoRestock::OnRestock";
+// ============================================================================
+-	script	Arena_AutoRestock	-1,{
+	end;
+
+OnRestock:
+	set .@map$, "ros2024";
+	goto OnRestockExec;
+OnRestock2:
+	set .@map$, "ros2025_1";
+	goto OnRestockExec;
+OnRestock3:
+	set .@map$, "ros2025_2";
+	goto OnRestockExec;
+OnRestock4:
+	set .@map$, "ros2025_3";
+	goto OnRestockExec;
+OnRestock5:
+	set .@map$, "ros2025_4";
+	goto OnRestockExec;
+OnRestock6:
+	set .@map$, "ros2025_5";
+	goto OnRestockExec;
+OnRestock7:
+	set .@map$, "ros2025_6";
+	goto OnRestockExec;
+OnRestockExec:
+	set .@total, getmapusers(.@map$);
+	if (.@total == 0) end;
+
+	getmapunits BL_PC, .@map$, .@aids;
+	for (set .@i, 0; .@i < getarraysize(.@aids); set .@i, .@i + 1) {
+		if (isloggedin(.@aids[.@i])) {
+			attachrid .@aids[.@i];
+			callfunc "F_DoRestock";
+			atcommand "@resetcooltime";
+		}
+	}
+	end;
+}
