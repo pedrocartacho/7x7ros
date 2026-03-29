@@ -3005,6 +3005,7 @@ if (!ud->state.running)
             case SR_EARTHSHAKER:
             case NC_HOVERING:
             case NC_SELFDESTRUCTION:
+            case NC_ANALYZE:
             case RA_WUGMASTERY:
             case RA_WUGRIDER:
                 needs_fixpos = true;

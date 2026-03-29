@@ -1,5 +1,5 @@
 // ==============================================================================
-// Arena 7x7 - Funï¿½ï¿½es Compartilhadas OTIMIZADAS (SEM LAG)
+// Arena 7x7 - Fun??es Compartilhadas OTIMIZADAS (SEM LAG)
 // ==============================================================================
 
 // ============================================================================
@@ -10,7 +10,7 @@ function	script	F_SendMatchStats	{
 	set .@winner_team, getarg(1);  // 0=empate, 1=blue, 2=red
 	
 	// =====================================================================
-	// OTIMIZAï¿½ï¿½O 1: UMA ï¿½NICA QUERY COM TODOS OS DADOS (incluindo duraï¿½ï¿½o)
+	// OTIMIZA??O 1: UMA ?NICA QUERY COM TODOS OS DADOS (incluindo dura??o)
 	// =====================================================================
 	query_sql(
 		"SELECT " +
@@ -37,13 +37,13 @@ function	script	F_SendMatchStats	{
 	
 	if (getarraysize(.@char_ids) == 0) return; // Sem dados
 	
-	// Pegar valores ï¿½nicos
+	// Pegar valores ?nicos
 	set .@duration, .@durations[0];
 	set .@map$, .@map_name$[0];
 	if (.@map$ == "") set .@map$, "ros2024";
 	
 	// =====================================================================
-	// OTIMIZAï¿½ï¿½O 2: IDENTIFICAR GUILDS SEM QUERIES EXTRAS
+	// OTIMIZA??O 2: IDENTIFICAR GUILDS SEM QUERIES EXTRAS
 	// =====================================================================
 	set .@blue_guild_id, 0;
 	set .@red_guild_id, 0;
@@ -66,12 +66,12 @@ function	script	F_SendMatchStats	{
 		if (.@blue_guild_id > 0 && .@red_guild_id > 0) break;
 	}
 	
-	// Fallback para nomes padrï¿½o
+	// Fallback para nomes padr?o
 	if (.@blue_guild$ == "") set .@blue_guild$, "BLUE TEAM";
 	if (.@red_guild$ == "") set .@red_guild$, "RED TEAM";
 	
 	// =====================================================================
-	// OTIMIZAï¿½ï¿½O 3: CALCULAR APM EM MEMï¿½RIA (sem queries)
+	// OTIMIZA??O 3: CALCULAR APM EM MEM?RIA (sem queries)
 	// =====================================================================
 	set .@blue_total_apm, 0;
 	set .@blue_count, 0;
@@ -97,7 +97,7 @@ function	script	F_SendMatchStats	{
 		}
 	}
 	
-	// APM mï¿½dio dos times
+	// APM m?dio dos times
 	if (.@blue_count > 0) {
 		set .@blue_apm, .@blue_total_apm / .@blue_count;
 	}
@@ -180,17 +180,17 @@ function	script	F_SendMatchStats	{
 	}
 	
 	// =====================================================================
-	// ANUNCIAR NO MAPA (sem sleeps, formataï¿½ï¿½o otimizada)
+	// ANUNCIAR NO MAPA (sem sleeps, formata??o otimizada)
 	// =====================================================================
 	
 	// Formatar APM do time azul
 	set .@blue_apm_int, .@blue_apm / 10;
 	set .@blue_apm_dec, .@blue_apm % 10;
 	
-	mapannounce .@map$, "Estatísticas da " + .@blue_guild$ + 
+	mapannounce .@map$, "Estat?sticas da " + .@blue_guild$ + 
 		" (" + .@blue_apm_int + "." + .@blue_apm_dec + " APM):", bc_map, 0x00BFFF;
 	
-	// Estatísticas individuais do time azul
+	// Estat?sticas individuais do time azul
 	for (set .@i, 0; .@i < getarraysize(.@char_ids); set .@i, .@i + 1) {
 		if (.@teams[.@i] == 1) {
 			set .@class$, callfunc("F_GetClassName", .@job_classes[.@i]);
@@ -208,10 +208,10 @@ function	script	F_SendMatchStats	{
 	set .@red_apm_int, .@red_apm / 10;
 	set .@red_apm_dec, .@red_apm % 10;
 	
-	mapannounce .@map$, "Estatísticas da " + .@red_guild$ + 
+	mapannounce .@map$, "Estat?sticas da " + .@red_guild$ + 
 		" (" + .@red_apm_int + "." + .@red_apm_dec + " APM):", bc_map, 0xFF6347;
 	
-	// Estatísticas individuais do time vermelho
+	// Estat?sticas individuais do time vermelho
 	for (set .@i, 0; .@i < getarraysize(.@char_ids); set .@i, .@i + 1) {
 		if (.@teams[.@i] == 2) {
 			set .@class$, callfunc("F_GetClassName", .@job_classes[.@i]);
@@ -460,6 +460,7 @@ function	script	F_DoRestock	{
 	if (qtd7049 > 0) { set .@qtd, qtd7049; getitem 7049, .@qtd - countitem(7049); }
 	if (qtd1761 > 0) { set .@qtd, qtd1761; getitem 1761, .@qtd - countitem(1761); }
 	if (qtd1768 > 0) { set .@qtd, qtd1768; getitem 1768, .@qtd - countitem(1768); }
+	if (qtd1759 > 0) { set .@qtd, qtd1759; getitem 1759, .@qtd - countitem(1759); }
 	return;
 }
 

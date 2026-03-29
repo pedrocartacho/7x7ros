@@ -12381,6 +12381,21 @@ enum damage_lv battle_weapon_attack(struct block_list *src, struct block_list *t
 	if (!status_isdead(*target) && wd.dmg_lv >= ATK_BLOCK && !(tsc && tsc->getSCE(SC_DEVOTION)) && !vellum_damage)
 		skill_additional_effect(src, target, 0, 0, wd.flag, wd.dmg_lv, tick);
 
+	// SC_LUXANIMA: dispara RK_STORMBLAST mesmo quando o alvo possui CR_DEVOTION.
+	// O skill_additional_effect e bloqueado para alvos com Devotion (correto para status gerais),
+	// mas o auto cast do RK_STORMBLAST deve ocorrer centrado no proprio caster (src),
+	// independente de o alvo ter ou nao Devotion ativo.
+	if (!status_isdead(*target) && wd.dmg_lv >= ATK_BLOCK && tsc && tsc->getSCE(SC_DEVOTION) && !vellum_damage)
+	{
+		status_change *sc_src = status_get_sc(src);
+		if (sc_src)
+		{
+			status_change_entry *sce_lux = sc_src->getSCE(SC_LUXANIMA);
+			if (sce_lux && rnd() % 100 < sce_lux->val2)
+				skill_castend_nodamage_id(src, src, RK_STORMBLAST, 1, gettick(), 0);
+		}
+	}
+
 	if (!(tsc && tsc->getSCE(SC_DEVOTION)) && !vellum_damage && skill_check_shadowform(target, damage, wd.div_))
 	{
 		if (wd.dmg_lv > ATK_BLOCK)

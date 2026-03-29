@@ -1690,7 +1690,9 @@ int32 skill_additional_effect(struct block_list *src, struct block_list *bl, uin
 				sc_start4(src, bl, SC_DPOISON, sce->val2, sce->val1, src->id, 0, 0,
 						  skill_get_time2(ASC_EDP, sce->val1));
 			if ((sce = sc->getSCE(SC_LUXANIMA)) && rnd() % 100 < sce->val2)
-				skill_castend_nodamage_id(src, bl, RK_STORMBLAST, 1, tick, 0);
+			{
+				skill_castend_nodamage_id(bl, bl, RK_STORMBLAST, 1, tick, 0);
+			}
 		}
 	}
 	break;
@@ -3965,8 +3967,11 @@ static void skill_do_copy(struct block_list *src, struct block_list *bl, uint16 
 		switch (skill_isCopyable(tsd, skill_id))
 		{
 		case 1: // Copied by Plagiarism
-			// Delete reproduced skill when the plagiarized skill id is the same
-			if (tsd->reproduceskill_idx && tsd->status.skill[tsd->reproduceskill_idx].flag == SKILL_FLAG_PLAGIARIZED && tsd->status.skill[tsd->reproduceskill_idx].id == skill_id)
+			// FIX: Delete reproduced skill when the plagiarized skill id is the same,
+			// but only if SC__REPRODUCE is still active. If the buff was dispelled or
+			// expired, the reproduced skill is persistent and must not be cleared.
+			if (tsd->reproduceskill_idx && tsd->status.skill[tsd->reproduceskill_idx].flag == SKILL_FLAG_PLAGIARIZED && tsd->status.skill[tsd->reproduceskill_idx].id == skill_id
+				&& tsd->sc.getSCE(SC__REPRODUCE))
 			{
 				pc_skill_plagiarism_reset(*tsd, 2);
 			}
@@ -4088,7 +4093,9 @@ void skill_attack_blow(struct block_list *src, struct block_list *dsrc, struct b
 		// Ignore knockback damage bonus if in WOE (player cannot be knocked in WOE)
 		// Boss & Immune Knockback stay in place and don't get bonus damage
 		// Give knockback damage bonus only hits the wall. (bugreport:9096)
-		if (skill_blown(dsrc, target, blewcount, dir_ka, (enum e_skill_blown)(BLOWN_IGNORE_NO_KNOCKBACK | BLOWN_NO_KNOCKBACK_MAP | BLOWN_MD_KNOCKBACK_IMMUNE | BLOWN_TARGET_NO_KNOCKBACK | BLOWN_TARGET_BASILICA)) < blewcount)
+		// if (skill_blown(dsrc, target, blewcount, dir_ka, (enum e_skill_blown)(BLOWN_IGNORE_NO_KNOCKBACK | BLOWN_NO_KNOCKBACK_MAP | BLOWN_MD_KNOCKBACK_IMMUNE | BLOWN_TARGET_NO_KNOCKBACK | BLOWN_TARGET_BASILICA)) < blewcount)
+
+		if (skill_blown(dsrc, target, blewcount, dir_ka, (enum e_skill_blown)(BLOWN_NO_KNOCKBACK_MAP | BLOWN_MD_KNOCKBACK_IMMUNE | BLOWN_TARGET_NO_KNOCKBACK | BLOWN_TARGET_BASILICA)) < blewcount)
 			skill_addtimerskill(src, tick + 300 * ((flag & 2) ? 1 : 2), target->id, 0, 0, skill_id, skill_lv, BF_WEAPON, flag | 4);
 		dir_ka = -1;
 		break;
@@ -4966,14 +4973,14 @@ int32 skill_area_sub(struct block_list *bl, va_list ap)
 	flag = va_arg(ap, int32);
 	func = va_arg(ap, SkillFunc);
 
-//custom moskaum pra forçar windcutter respeitar flag targethidden false
-	// RK_WINDCUTTER specific: cannot hit hidden targets
-	if (skill_id == RK_WINDCUTTER)
+//custom moskaum pra forçar windcutter e feintbomb respeitar flag targethidden false
+	// RK_WINDCUTTER and SC_FEINTBOMB: cannot hit hidden targets
+	if (skill_id == RK_WINDCUTTER || skill_id == SC_FEINTBOMB)
 	{
 		status_change *tsc = status_get_sc(bl);
 		if (tsc && (tsc->option & OPTION_HIDE))
 		{
-			return 0; // RK_WINDCUTTER cannot hit hidden enemies
+			return 0;
 		}
 	}
 //fim do custom
@@ -10109,7 +10116,10 @@ int32 skill_castend_nodamage_id(struct block_list *src, struct block_list *bl, u
 			clif_skill_nodamage(src, *bl, skill_id, skill_lv, sc_start2(src, bl, type, 100, skill_lv, bonus, skill_get_time(skill_id, skill_lv)));
 		}
 		else if (sd)
+		{
 			clif_skill_fail(*sd, skill_id, USESKILL_FAIL_TOTARGET);
+			clif_fixpos(*src); // Custom MoskaumRO: fixpos na falha
+		}
 		break;
 
 	case NPC_STOP:
@@ -11141,7 +11151,10 @@ int32 skill_castend_nodamage_id(struct block_list *src, struct block_list *bl, u
         return 0;
     }
 	//fim do custom
-		clif_skill_nodamage(src, *bl, skill_id, -1, sc_start(src, bl, type, 100, skill_lv, skill_get_time(skill_id, skill_lv)));
+		// Custom MoskaumRO: enviar animação ANTES de aplicar o SC, pois clif_skill_nodamage
+		// suprime o pacote se OPTION_HIDE já estiver ativo no destino.
+		clif_skill_nodamage(src, *bl, skill_id, -1, 1);
+		sc_start(src, bl, type, 100, skill_lv, skill_get_time(skill_id, skill_lv));
 		break;
 	case TK_RUN:
 		if (tsce)
@@ -11634,21 +11647,22 @@ int32 skill_castend_nodamage_id(struct block_list *src, struct block_list *bl, u
 		}
 
 		// Check if target is hidden
-		bool target_is_hidden = false;
 		if (tsc && bl->type == BL_PC)
 		{
-			target_is_hidden = (tsc->option & (OPTION_HIDE | OPTION_CLOAK | OPTION_CHASEWALK)) ||
+			bool target_is_hidden = (tsc->option & (OPTION_HIDE | OPTION_CLOAK | OPTION_CHASEWALK)) ||
 							   tsc->getSCE(SC_CAMOUFLAGE) || tsc->getSCE(SC_STEALTHFIELD) ||
 							   tsc->getSCE(SC__FEINTBOMB) || tsc->getSCE(SC_SUHIDE);
+			if (target_is_hidden)
+			{
+				if (sd)
+					clif_skill_fail(*sd, skill_id);
+				break;
+			}
 		}
 
 		if ((i = skill_strip_equip(src, bl, skill_id, skill_lv)) || (skill_id != ST_FULLSTRIP && skill_id != GC_WEAPONCRUSH))
 		{
-			// For successful strips on hidden targets, use forced visibility function
-			if (i && target_is_hidden)
-				clif_skill_nodamage_forced(src, *bl, skill_id, skill_lv, i);
-			else
-				clif_skill_nodamage(src, *bl, skill_id, skill_lv, i);
+			clif_skill_nodamage(src, *bl, skill_id, skill_lv, i);
 		}
 
 		// Nothing stripped.
@@ -12055,7 +12069,11 @@ int32 skill_castend_nodamage_id(struct block_list *src, struct block_list *bl, u
 		{
 			struct unit_data *ud = unit_bl2ud(bl);
 			if (!ud || ud->skilltimer == INVALID_TIMER)
+			{
+				// Custom MoskaumRO: fixpos na falha
+				clif_fixpos(*src);
 				break; // Nothing to cancel.
+			}
 			int32 hp = 0;
 			if (status_has_mode(tstatus, MD_STATUSIMMUNE))
 			{ // Only 10% success chance against status immune. [Skotlex]
@@ -13970,11 +13988,17 @@ int32 skill_castend_nodamage_id(struct block_list *src, struct block_list *bl, u
 																											   : skill_get_time2(skill_id, skill_lv));
 				clif_skill_nodamage(src, *bl, skill_id, skill_lv, i);
 				if (sd && !i)
+				{
 					clif_skill_fail(*sd, skill_id);
+					clif_fixpos(*src); // Custom MoskaumRO: fixpos na falha
+				}
 			}
 		}
 		else if (sd)
+		{
 			clif_skill_fail(*sd, skill_id, USESKILL_FAIL_TOTARGET);
+			clif_fixpos(*src); // Custom MoskaumRO: fixpos na falha
+		}
 		break;
 
 	case NPC_JACKFROST:
@@ -14222,7 +14246,7 @@ case WL_SIENNAEXECRATE:
 		{
 			if (map_flag_vs(src->m)) // Doesn't affect the caster in non-PVP maps [exneval]
 				sc_start2(src, bl, type, 100, skill_lv, src->id, skill_get_time(skill_id, skill_lv));
-			map_foreachinallrange(skill_area_sub, bl, skill_get_splash(skill_id, skill_lv), splash_target(src), src, skill_id, skill_lv, tick, flag | BCT_ENEMY | SD_SPLASH | 1, skill_castend_nodamage_id);
+			map_foreachinallrange(skill_area_sub, bl, skill_get_splash(skill_id, skill_lv), splash_target(src), src, skill_id, skill_lv, tick, flag | BCT_ENEMY | BCT_PARTY | BCT_GUILD | SD_SPLASH | 1, skill_castend_nodamage_id);
 			clif_skill_damage(*src, *bl, tick, status_get_amotion(src), 0, DMGVAL_IGNORE, 1, skill_id, skill_lv, DMG_SINGLE);
 		}
 		break;
